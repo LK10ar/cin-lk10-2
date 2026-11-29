@@ -4449,7 +4449,7 @@ const isAnime = isAnimeMovie(currentMovie)
                 if(timeLeft > 0) { skipBtn.innerText = `Lancement de la vidéo dans ${timeLeft}s...`; } 
                 else {
                     clearInterval(adTimer); skipBtn.innerText = "▶ LANCER LA VIDÉO"; skipBtn.style.background = "var(--primary)"; skipBtn.style.color = "black"; skipBtn.style.cursor = "pointer";
-                    skipBtn.onclick = () => { window.open('https://directyp.org/4/6f1dfb6b199d05d6c2fe252ac367e6a5', '_blank'); box.innerHTML = c; };
+                    skipBtn.onclick = () => { window.open('https://www.effectivecpmnetwork.com/exh1ik3em3?key=a02d5dd03c41c4a47edc9531a22b8fb6', '_blank'); box.innerHTML = c; };
                 }
             }, 1000);
         } else { box.innerHTML = '<div style="color:white; text-align:center; display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:14px; padding:0 15px;">Lien indisponible.</div>'; }
@@ -5494,25 +5494,28 @@ async function saveMovie() {
     // « Films & Séries les plus vus » : on part de TOUT le catalogue (films, séries, animés)
     // et on y colle les vues réelles ; un titre que personne n'a regardé vaut 0.
     function renderHistoryChart(topHistory) {
-        const counts = {};
-        (topHistory || []).forEach(d => { const k = normTitle(d.title); counts[k] = (counts[k] || 0) + (Number(d.count) || 0); });
+        // Les vues arrivent regroupées par IDENTIFIANT de titre (le serveur renvoie aussi le titre pour les titres retirés du catalogue).
+        // Compatibilité : une ancienne version du serveur n'envoie que des titres -> on retombe sur le nom.
+        const byId = {}, byTitle = {};
+        (topHistory || []).forEach(d => {
+            const n = Number(d.count) || 0;
+            if (d.id) { const o = byId[d.id] || (byId[d.id] = { count: 0, title: '' }); o.count += n; if (d.title) o.title = d.title; }
+            else { const k = normTitle(d.title); byTitle[k] = (byTitle[k] || 0) + n; }
+        });
         const isAnime = m => !!(m.genre && m.genre.toLowerCase().includes('anime'));
-        const seen = new Set();
+        const seen = new Set(), usedTitle = new Set();
         const full = [];
         (typeof moviesDB !== 'undefined' ? moviesDB : []).forEach(m => {
-            if (!m || m.type === 'saga' || !m.title) return;
+            if (!m || m.type === 'saga' || !m.title || !m.id || seen.has(m.id)) return;
+            seen.add(m.id);
             const k = normTitle(m.title);
-            if (seen.has(k)) return;
-            seen.add(k);
-            full.push({ title: m.title, count: counts[k] || 0, kind: isAnime(m) ? 'anime' : m.type });
+            let count = byId[m.id] ? byId[m.id].count : 0;
+            if (!count && byTitle[k] && !usedTitle.has(k)) { count = byTitle[k]; usedTitle.add(k); }
+            full.push({ title: m.title, count: count, kind: isAnime(m) ? 'anime' : m.type });
         });
         // titres vus mais plus présents dans le catalogue (supprimés / renommés) : on ne les perd pas
-        (topHistory || []).forEach(d => {
-            const k = normTitle(d.title);
-            if (seen.has(k)) return;
-            seen.add(k);
-            full.push({ title: d.title, count: Number(d.count) || 0, kind: 'autre' });
-        });
+        Object.keys(byId).forEach(id => { if (!seen.has(id)) full.push({ title: byId[id].title || id, count: byId[id].count, kind: 'autre' }); });
+        Object.keys(byTitle).forEach(k => { if (!usedTitle.has(k) && byTitle[k]) full.push({ title: k, count: byTitle[k], kind: 'autre' }); });
         full.sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
         // par défaut on n'affiche que les titres déjà vus ; la recherche / le filtre cherchent dans TOUT
         renderChart('chart-history', 'Vues Totales', full.filter(d => d.count > 0), '#3498db', full);
@@ -6684,11 +6687,12 @@ function buildNetflixHome() {
     <script src="lk10-tv-fix.js"></script>
     <script src="lk10-halloween.js?v=3"></script>
     <script src="lk10-cinema.js?v=20"></script>
-    <script src="lk10-adgate.js?v=5"></script>
+    <script src="lk10-adgate.js"></script>
     <script src="lk10-noel.js?v=4"></script>
     <script src="lk10-deco-noel.js?v=6"></script>
     <script src="lk10-deco.js?v=4"></script>
    <script src="lk10-similaires.js?v=4"></script>
+    <script src="lk10-live.js"></script>
 
 </body>
 </html>
