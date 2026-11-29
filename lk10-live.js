@@ -6,7 +6,8 @@
    • Côté admin : le Tableau de bord reçoit 2 cartes (dans « Vue d'ensemble »)
        - « En ce moment » : qui regarde quoi, avec le type, l'épisode et depuis combien de temps (se rafraîchit toutes les 15 s) ;
        - « Les plus cliqués » : classement des fiches les plus ouvertes (filtrable Films / Séries / Animés).
-   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live).
+   • Statistiques avancées : les cases « Listes créées », « Favoris par membre » et « Profils publics » deviennent cliquables (détail complet).
+   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live, /api/admin/stats-detail).
    À ajouter dans index.html, TOUT EN DERNIER :  <script src="lk10-live.js"></script> */
 (function () {
   'use strict';
@@ -171,4 +172,103 @@
     return r;
   };
   setInterval(refresh, 15000);
+
+  /* ============================== 4. STATISTIQUES AVANCÉES : cases cliquables ==============================
+     « Listes créées », « Favoris par membre », « Profils publics » ouvrent le détail (qui, quoi, quels titres). */
+  var DET = { data: null, at: 0 }, detView = '';
+  var detSt = document.createElement('style');
+  detSt.textContent =
+    '#fxd-adv .fxd-k.l10d{cursor:pointer;transition:.2s}#fxd-adv .fxd-k.l10d:hover{border-color:var(--primary,#ffde00);transform:translateY(-2px)}' +
+    '#fxd-adv .fxd-k.l10d::after{content:"Voir le détail ›";display:block;font-size:10px;color:var(--primary,#ffde00);margin-top:4px}' +
+    '#l10d-modal{display:none;position:fixed;inset:0;z-index:20050;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:14px}#l10d-modal.open{display:flex}' +
+    '.l10d-box{position:relative;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;background:#151515;border:1px solid #333;border-top:3px solid var(--primary,#ffde00);border-radius:12px;padding:22px 20px 16px;color:#eee}' +
+    '.l10d-box h2{margin:0 0 4px;font-size:20px;color:var(--primary,#ffde00)}.l10d-sub{font-size:12px;color:#999;margin:0 0 12px}' +
+    '.l10d-x{position:absolute;top:8px;right:12px;background:none;border:0;color:#888;font-size:28px;cursor:pointer;line-height:1}.l10d-x:hover{color:#fff}' +
+    '.l10d-box input{width:100%;box-sizing:border-box;background:#1f1f1f;border:1px solid #333;color:#fff;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px}' +
+    '.l10d-list{overflow-y:auto;flex:1;padding-right:4px}' +
+    '.l10d-d{background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px}.l10d-d>summary{display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer;list-style:none;font-size:14px}' +
+    '.l10d-d>summary::-webkit-details-marker{display:none}.l10d-d[open]>summary{border-bottom:1px solid #2a2a2a}' +
+    '.l10d-d ul{margin:0;padding:8px 14px 10px 30px;font-size:13px;color:#ccc}.l10d-d li{margin:3px 0}.l10d-d li.miss{color:#777;font-style:italic}' +
+    '.l10d-n{margin-left:auto;color:var(--primary,#ffde00);font-weight:bold;font-size:12px;white-space:nowrap}' +
+    '.l10d-bd{font-size:9px;font-weight:bold;text-transform:uppercase;border:1px solid currentColor;border-radius:4px;padding:1px 5px}' +
+    '.l10d-row{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px;font-size:14px}' +
+    '.l10d-empty{color:#888;text-align:center;padding:24px 8px;font-size:13px}';
+  document.head.appendChild(detSt);
+
+  function tagTiles() {
+    document.querySelectorAll('#fxd-adv .fxd-k').forEach(function (k) {
+      var t = (k.querySelector('span') || {}).textContent || '';
+      var v = /Listes créées/i.test(t) ? 'lists' : /Favoris par membre/i.test(t) ? 'favs' : /Profils publics/i.test(t) ? 'pub' : '';
+      if (v) { k.classList.add('l10d'); k.dataset.l10d = v; } else if (k.classList.contains('l10d')) { k.classList.remove('l10d'); delete k.dataset.l10d; }
+    });
+  }
+  var tagT = 0;
+  var ovA = $('analytics-overlay');
+  if (ovA) new MutationObserver(function () { clearTimeout(tagT); tagT = setTimeout(tagTiles, 150); }).observe(ovA, { childList: true, subtree: true });
+
+  function titleMap() {
+    var mp = {}; try { moviesDB.forEach(function (m) { if (m && m.id) mp[m.id] = m.title; }); } catch (e) {} return mp;
+  }
+  function modal() {
+    var m = $('l10d-modal'); if (m) return m;
+    m = document.createElement('div'); m.id = 'l10d-modal';
+    m.innerHTML = '<div class="l10d-box"><button class="l10d-x" aria-label="Fermer">&times;</button><h2 id="l10d-h"></h2><div class="l10d-sub" id="l10d-s"></div>' +
+      '<input type="text" id="l10d-q" placeholder="Rechercher (membre, liste, titre)…"><div class="l10d-list" id="l10d-l"></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.l10d-x')) m.classList.remove('open'); });
+    $('l10d-q').addEventListener('input', renderDetail);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m.classList.remove('open'); });
+    return m;
+  }
+  function renderDetail() {
+    var d = DET.data, L = $('l10d-l'); if (!d || !L) return;
+    var q = ($('l10d-q').value || '').toLowerCase().trim(), TM = titleMap(), has = function (s) { return !q || String(s || '').toLowerCase().indexOf(q) > -1; };
+    var itemsHtml = function (ids) {
+      return '<ul>' + (ids.length ? ids.map(function (it) {
+        var id = typeof it === 'string' ? it : it.id, t = TM[id] || (it && it.title) || '';
+        return t ? '<li>' + esc(t) + '</li>' : '<li class="miss">Titre introuvable (' + esc(id) + ')</li>';
+      }).join('') : '<li class="miss">Vide</li>') + '</ul>';
+    };
+    var titles = function (ids) { return ids.map(function (it) { var id = typeof it === 'string' ? it : it.id; return TM[id] || (it && it.title) || ''; }).join(' '); };
+    var h = '', sub = '', n = 0;
+    if (detView === 'lists') {
+      var ls = d.lists.filter(function (l) { return has(l.name) || has(l.owner) || has(titles(l.items)); }); n = ls.length;
+      sub = d.lists.length + ' liste' + (d.lists.length > 1 ? 's' : '') + ' au total · ' + d.lists.filter(function (l) { return l.isPublic; }).length + ' publique(s)';
+      h = ls.map(function (l) {
+        return '<details class="l10d-d"><summary><b>' + esc(l.name) + '</b><span style="color:#999">par ' + esc(l.owner || 'inconnu') + '</span>' +
+          '<span class="l10d-bd" style="color:' + (l.isPublic ? '#2ecc71' : '#888') + '">' + (l.isPublic ? 'Publique' : 'Privée') + '</span><span class="l10d-n">' + l.items.length + ' titre' + (l.items.length > 1 ? 's' : '') + '</span></summary>' + itemsHtml(l.items) + '</details>';
+      }).join('');
+    } else if (detView === 'favs') {
+      var fs = d.favorites.filter(function (u) { return has(u.username) || has(titles(u.items)); }); n = fs.length;
+      var tot = d.favorites.reduce(function (s, u) { return s + u.count; }, 0);
+      sub = tot + ' favoris chez ' + d.favorites.length + ' membre' + (d.favorites.length > 1 ? 's' : '') + ' (du plus au moins de favoris)';
+      h = fs.map(function (u) {
+        return '<details class="l10d-d"><summary><img class="l10l-av" style="width:30px;height:30px" src="' + esc(pic(u.pic)) + '" alt=""><b>' + esc(u.username) + '</b><span class="l10d-n">' + u.count + ' favori' + (u.count > 1 ? 's' : '') + '</span></summary>' + itemsHtml(u.items) + '</details>';
+      }).join('');
+    } else {
+      var ps = d.publicProfiles.filter(function (u) { return has(u.username); }); n = ps.length;
+      sub = d.publicProfiles.length + ' profil' + (d.publicProfiles.length > 1 ? 's' : '') + ' public' + (d.publicProfiles.length > 1 ? 's' : '');
+      h = ps.map(function (u) {
+        return '<div class="l10d-row"><img class="l10l-av" style="width:34px;height:34px" src="' + esc(pic(u.pic)) + '" alt=""><b>' + esc(u.username) + '</b>' +
+          '<span class="l10d-n">' + u.followers + ' abonné' + (u.followers > 1 ? 's' : '') + ' · ' + u.following + ' abonnement' + (u.following > 1 ? 's' : '') + ' · ' + u.lists + ' liste' + (u.lists > 1 ? 's' : '') + ' publique' + (u.lists > 1 ? 's' : '') + '</span></div>';
+      }).join('');
+    }
+    $('l10d-s').textContent = sub;
+    L.innerHTML = h || '<div class="l10d-empty">Aucun résultat.</div>';
+  }
+  function openDetail(view) {
+    detView = view; var m = modal();
+    $('l10d-h').innerHTML = view === 'lists' ? '<i class="fas fa-list"></i> Listes créées par les membres' : view === 'favs' ? '<i class="fas fa-heart"></i> Favoris par membre' : '<i class="fas fa-globe"></i> Profils publics';
+    $('l10d-q').value = ''; $('l10d-s').textContent = ''; $('l10d-l').innerHTML = '<div class="l10d-empty">Chargement…</div>';
+    m.classList.add('open');
+    if (DET.data && Date.now() - DET.at < 30000) return renderDetail();
+    fetch(API_URL + '/api/admin/stats-detail', { headers: { authorization: tok() } }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+      if (!d || !d.success) throw new Error((d && d.message) || 'Le serveur doit être mis à jour (server.js).');
+      DET = { data: d, at: Date.now() }; renderDetail();
+    }).catch(function (e) { $('l10d-l').innerHTML = '<div class="l10d-empty">' + esc(e.message || 'Erreur de chargement.') + '</div>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var k = e.target.closest && e.target.closest('#fxd-adv .fxd-k.l10d');
+    if (k) openDetail(k.dataset.l10d);
+  });
 })();
