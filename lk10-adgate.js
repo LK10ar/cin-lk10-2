@@ -16,12 +16,19 @@
 
   /* ---------------- RÉGLAGES ---------------- */
   var AD_SCRIPTS = [
-    'https://bancadeltempoidea.org/14/a7bb0edad64d5016897fa30b88f11754', // Pub 1/2
-    'https://aarems.org/1/9490af5c64e3c951e26fb94acd93a4a7'              // Pub 2/2
+    'https://aarems.org/1/9490af5c64e3c951e26fb94acd93a4a7',              // Pub 1/2 : POPUP (s'ouvre dans un nouvel onglet au clic)
+    'https://bancadeltempoidea.org/14/a7bb0edad64d5016897fa30b88f11754'    // Pub 2/2 : SOCIAL BAR (+ Smartlink ci-dessous qui ouvre l'onglet)
   ];
   // OPTIONNEL : liens directs Adsterra (Direct Link). Si tu en mets un, le bouton
   // l'ouvre aussi dans un nouvel onglet (plus fiable que le script seul).
-  var AD_DIRECT_LINKS = ['', ''];
+  var AD_DIRECT_LINKS = ['', 'https://directyp.org/4/6f1dfb6b199d05d6c2fe252ac367e6a5']; // Pub 1/2 : script seul | Pub 2/2 : Smartlink Adsterra
+  var SITE_ADS      = true;   // true = les NON-VIP reçoivent les pubs sur tout le site (popunder...), pas seulement dans l'écran de pub
+  // Autres codes Adsterra à charger sur tout le site pour les non-VIP (Social Bar, Native Banner, Banner...).
+  // Adsterra > Websites > GET CODE : copie juste l'adresse dans src="..." de chaque <script>, une adresse par ligne.
+  var EXTRA_SITE_SCRIPTS = [
+    // 'https://xxxxx.com/xx/xx/xxxxxxxxxxxxxxxxxxxxxxxx.js',
+  ];
+  var VIP_POPUP     = true;   // true = les VIP (pas l'admin) reçoivent 1 popunder par ouverture de film, sans écran de pub | false = aucune pub pour les VIP
   var MIN_WAIT_MS   = 4000;   // temps minimum avant de passer à l'étape suivante après le clic
   var REMEMBER_MIN  = 0;      // 0 = pub à chaque ouverture d'un film ; ex. 30 = pas de pub pendant 30 min
   var LS_KEY        = 'lk10_adgate_passed_at';
@@ -34,6 +41,7 @@
   var de = document.documentElement;
   var origSetVideo = null;
   var gatePassed = false;
+  var vipPopupDone = false;
   var pendingContent = null;
   var step = 1;
   var busy = false;
@@ -46,6 +54,42 @@
     try { if (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) return true; } catch (e) {}
     return false;
   }
+
+  function isVipOnly() {
+    try { return (typeof isVipUser !== 'undefined' && !!isVipUser) && !(typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked); } catch (e) { return false; }
+  }
+  /* VIP : pas d'écran de pub, mais le script popunder est chargé 1 fois par film (il s'ouvre au prochain clic) */
+  function vipPopup() {
+    if (!VIP_POPUP || vipPopupDone || !isVipOnly()) return;
+    vipPopupDone = true;
+    loadAdScript(0);
+  }
+
+  /* ---------------- PUBS SUR TOUT LE SITE (non-VIP uniquement) ---------------- */
+  function authReady() {
+    try {
+      if (!localStorage.getItem('monBadgeCineLK10')) return true;   // visiteur sans compte : on sait déjà
+      return typeof currentUser !== 'undefined' && !!currentUser;   // connecté : on attend la réponse du serveur (VIP ou non)
+    } catch (e) { return true; }
+  }
+  var siteAdsDone = false;
+  function startSiteAds() {
+    if (!SITE_ADS || siteAdsDone) return;
+    if (isPrivileged()) return;                                      // VIP et admin : pas de pubs sur le site
+    siteAdsDone = true;
+    for (var i = 0; i < AD_SCRIPTS.length; i++) loadAdScript(i);     // popunder / social bar déjà configurés plus haut
+    EXTRA_SITE_SCRIPTS.forEach(function (u) {
+      if (!u || document.querySelector('script[data-lk10-site="' + u + '"]')) return;
+      var sc = document.createElement('script');
+      sc.async = true; sc.src = u; sc.setAttribute('data-cfasync', 'false'); sc.setAttribute('data-lk10-site', u);
+      document.head.appendChild(sc);
+    });
+  }
+  (function waitAuth(n) {
+    if (!SITE_ADS) return;
+    if (authReady() || n > 20) return setTimeout(startSiteAds, 300);
+    setTimeout(function () { waitAuth(n + 1); }, 500);
+  })(0);
 
   function recentlyPassed() {
     if (!REMEMBER_MIN) return false;
@@ -534,6 +578,7 @@
       // VIP / admin, lien indisponible, écran « VIP » : comportement d'origine
       if (isPrivileged() || !c || c === 'VIP_LOCK') {
         hideGate();
+        if (c && c !== 'VIP_LOCK') vipPopup();
         return origSetVideo.apply(this, arguments);
       }
       if (gatePassed) { return playNow(c); }   // pub déjà faite : lecture directe
@@ -558,6 +603,7 @@
     // Nouvelle ouverture de fiche => nouvelle pub (sauf délai mémorisé)
     window.openP = function () {
       gatePassed = recentlyPassed();
+      vipPopupDone = false;
       pendingContent = null;
       hideGate();
       return origOpenP.apply(this, arguments);
