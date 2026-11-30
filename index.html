@@ -1538,7 +1538,8 @@ function finishCover() {
             
             <div style="text-align: left; border-top: 1px solid #333; padding-top: 20px;">
                 <label style="color: #aaa; font-size: 12px; font-weight: bold;">Changer le mot de passe</label>
-                <input type="password" id="input-new-pass" placeholder="Nouveau mot de passe (min 6 car.)">
+                <input type="password" id="input-old-pass" placeholder="Mot de passe actuel" autocomplete="current-password">
+                <input type="password" id="input-new-pass" placeholder="Nouveau mot de passe (min 8 car.)" autocomplete="new-password">
                 <button class="action-btn" onclick="updatePassword()">Mettre à jour le mot de passe</button>
             </div>
         </div>
@@ -3493,7 +3494,7 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
                     <span style="color:white; font-weight:bold; cursor:pointer;" onclick="handleAdminCommentMovieClick('${c.movieId}')"><i class="fas fa-film" style="font-size:10px; margin-right:5px;"></i>${c.movieTitle || 'Titre inconnu'}</span>
                     <button onclick="deleteAdminComment('${c._id}')" title="Supprimer cet avis" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:13px;"><i class="fas fa-trash"></i></button>
                 </div>
-                <div style="color:#aaa; font-size:11px; margin-top:2px;"><i class="fas fa-user"></i> ${c.username} <span style="color:#555;"> · ${dateStr}</span></div>
+                <div style="color:#aaa; font-size:11px; margin-top:2px;"><i class="fas fa-user"></i> ${escH(c.username)} <span style="color:#555;"> · ${dateStr}</span></div>
                 <div style="color:#ddd; font-size:12px; margin-top:4px; line-height:1.4;">${safeText}</div>
             </div>`;
         }).join('');
@@ -3671,14 +3672,22 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
         } catch (e) { alert("Erreur lors de la mise à jour"); }
     }
 
+    /* Échappement HTML : tout texte venant d'un membre (pseudo, titre de demande, signalement...) passe par là avant d'entrer dans innerHTML */
+    function escH(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
     async function updatePassword() {
+        const oldEl = document.getElementById('input-old-pass');
+        const oldPassword = oldEl ? oldEl.value : '';
         const newPassword = document.getElementById('input-new-pass').value.trim();
-        if (!newPassword || newPassword.length < 6) return alert("Le mot de passe doit contenir au moins 6 caractères.");
+        if (!oldPassword) return alert("Entre ton mot de passe actuel.");
+        if (!newPassword || newPassword.length < 8) return alert("Le nouveau mot de passe doit contenir au moins 8 caractères.");
         const token = localStorage.getItem('monBadgeCineLK10');
         try {
-            const res = await fetch(`${API_URL}/api/user/update-password`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'authorization': token }, body: JSON.stringify({ newPassword }) });
+            const res = await fetch(`${API_URL}/api/user/update-password`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'authorization': token }, body: JSON.stringify({ oldPassword, newPassword }) });
             const data = await res.json();
             if (data.success) {
+                if (data.token) localStorage.setItem('monBadgeCineLK10', data.token);   // nouvelle session pour cet appareil (les autres sont déconnectés)
+                if (oldEl) oldEl.value = '';
                 document.getElementById('input-new-pass').value = '';
                 alert("✅ " + data.message);
             } else { alert("❌ " + data.message); }
@@ -4893,7 +4902,7 @@ async function saveMovie() {
         } catch(e) { alert("Erreur serveur."); }
     }
 
-    async function loadWishes() { try { const res = await fetch(`${API_URL}/api/wishes`); const data = await res.json(); if(data.success) { wishesList = data.wishes; renderWishes(); } } catch(e) { console.error("Erreur Wishboard", e); } }
+    async function loadWishes() { try { const res = await fetch(`${API_URL}/api/wishes`, { headers: { 'authorization': localStorage.getItem('monBadgeCineLK10') || '' } }); const data = await res.json(); if(data.success) { wishesList = data.wishes; renderWishes(); } } catch(e) { console.error("Erreur Wishboard", e); } }
 
     function setWbFilter(status) { currentWbFilter = status; document.querySelectorAll('.wb-filter-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); renderWishes(); }
     function filterWishboard() { renderWishes(); } 
@@ -4952,7 +4961,7 @@ async function saveMovie() {
                 openWishDetails(w._id);
             };
             
-            div.innerHTML = `<div class="wish-poster" style="background-image: url('${w.posterUrl}')"><div class="wish-status-badge ${statusClass}">${w.status}</div><div class="wish-votes" style="${isVoted ? 'background:#e6c800;' : ''}"><i class="fas fa-chevron-up"></i> ${w.votes}</div></div><div style="font-size:12px; margin-top:8px; color:white; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${w.title}</div><div style="font-size:10px; color:#888; text-transform:uppercase;">${w.type === 'movie' ? 'Film' : (w.type === 'tv' ? 'Série' : 'Anime')}</div>`;
+            div.innerHTML = `<div class="wish-poster" style="background-image: url('${escH(w.posterUrl)}')"><div class="wish-status-badge ${statusClass}">${escH(w.status)}</div><div class="wish-votes" style="${isVoted ? 'background:#e6c800;' : ''}"><i class="fas fa-chevron-up"></i> ${w.votes}</div></div><div style="font-size:12px; margin-top:8px; color:white; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${w.title}</div><div style="font-size:10px; color:#888; text-transform:uppercase;">${w.type === 'movie' ? 'Film' : (w.type === 'tv' ? 'Série' : 'Anime')}</div>`;
             grid.appendChild(div);
         });
     }
@@ -5155,7 +5164,7 @@ async function saveMovie() {
                 <div class="comment-body">
                     <div class="comment-header-row">
                         <div>
-                            <span class="comment-username">${c.username}</span>
+                            <span class="comment-username">${escH(c.username)}</span>
                             <span class="comment-date"> · ${dateStr}</span>
                         </div>
                         ${canDelete ? `<button class="comment-delete-btn" onclick="deleteComment('${c._id}')" title="Supprimer (admin)"><i class="fas fa-trash"></i></button>` : ''}
@@ -5366,9 +5375,9 @@ async function saveMovie() {
                                 let problemsStr = r.types.join(', ');
                                 reportsContainer.innerHTML += `
                                 <div class="user-list-item" style="border-left: 3px solid var(--danger); padding-left: 8px; margin-bottom: 10px; background: rgba(231, 76, 60, 0.1);">
-                                    <span style="color: white; font-weight:bold; cursor:pointer;" onclick="editReportedMovie('${r.movieId}')"><i class="fas fa-pen" style="font-size: 10px; margin-right: 5px;"></i>${r.movieTitle}</span>
-                                    <span style="color: #aaa; font-size: 10px;"><i class="fas fa-user"></i> Signalé par ${r.username}</span>
-                                    <span style="color: var(--danger); font-size: 11px; font-weight: bold; margin-top: 4px;">${problemsStr}</span>
+                                    <span style="color: white; font-weight:bold; cursor:pointer;" onclick="editReportedMovie('${String(r.movieId).replace(/[^\w\-.:]/g,'')}')"><i class="fas fa-pen" style="font-size: 10px; margin-right: 5px;"></i>${escH(r.movieTitle)}</span>
+                                    <span style="color: #aaa; font-size: 10px;"><i class="fas fa-user"></i> Signalé par ${escH(r.username)}</span>
+                                    <span style="color: var(--danger); font-size: 11px; font-weight: bold; margin-top: 4px;">${escH(problemsStr)}</span>
                                     <button onclick="resolveReport('${r._id}')" style="margin-top: 8px; width: 100%; background: #2ecc71; color: black; border: none; padding: 6px; border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: bold;"><i class="fas fa-check"></i> Résolu</button>
                                 </div>`;
                             });
@@ -5428,7 +5437,7 @@ async function saveMovie() {
         if (analyticsUsersPage < 1) analyticsUsersPage = 1;
         const start = (analyticsUsersPage - 1) * ANALYTICS_USERS_PER_PAGE;
         const pageItems = list.slice(start, start + ANALYTICS_USERS_PER_PAGE);
-        container.innerHTML = pageItems.map(u => `<div class="user-list-item"><span style="color: var(--primary); font-weight:bold;"><i class="fas fa-user"></i> ${u.username}</span><span style="color: #aaa;"><i class="fas fa-envelope"></i> ${u.email || "Aucun email"}</span></div>`).join('');
+        container.innerHTML = pageItems.map(u => `<div class="user-list-item"><span style="color: var(--primary); font-weight:bold;"><i class="fas fa-user"></i> ${escH(u.username)}</span><span style="color: #aaa;"><i class="fas fa-envelope"></i> ${escH(u.email || "Aucun email")}</span></div>`).join('');
         renderAnalyticsPagination(pagBar, totalPages, analyticsUsersPage, (p) => { analyticsUsersPage = p; renderAnalyticsUsersPage(); });
     }
 
@@ -5459,9 +5468,9 @@ async function saveMovie() {
             let statusColor = w.status === 'En attente' ? '#aaa' : (w.status === 'En cours' ? '#f39c12' : '#2ecc71');
             return `
             <div class="user-list-item" style="cursor: pointer; display: flex; flex-direction: column; align-items: flex-start;" onclick="closeAnalytics(); openWishDetails('${w._id}')">
-                <span style="color: white; font-weight:bold;"><i class="fas fa-film"></i> ${w.title} <span style="color:var(--primary); font-size:11px;">(${w.votes} votes)</span></span>
+                <span style="color: white; font-weight:bold;"><i class="fas fa-film"></i> ${escH(w.title)} <span style="color:var(--primary); font-size:11px;">(${w.votes} votes)</span></span>
                 <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-top: 4px;">
-                    <span style="color: #888; font-size: 10px;"><i class="fas fa-user"></i> ${w.requestedBy || "Inconnu"}</span>
+                    <span style="color: #888; font-size: 10px;"><i class="fas fa-user"></i> ${escH(w.requestedBy || "Inconnu")}</span>
                     <span style="color: ${statusColor}; font-size: 9px; font-weight: bold; border: 1px solid ${statusColor}; padding: 2px 6px; border-radius: 3px; text-transform: uppercase;">${w.status}</span>
                 </div>
             </div>`;
