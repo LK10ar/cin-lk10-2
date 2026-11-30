@@ -6,8 +6,10 @@
    • Côté admin : le Tableau de bord reçoit 2 cartes (dans « Vue d'ensemble »)
        - « En ce moment » : qui regarde quoi, avec le type, l'épisode et depuis combien de temps (se rafraîchit toutes les 15 s) ;
        - « Les plus cliqués » : classement des fiches les plus ouvertes (filtrable Films / Séries / Animés).
+   • « Les plus cliqués » : un clic sur un titre ouvre la liste des membres qui l'ont regardé / cliqué.
+   • Carte « Grand carrousel de l'accueil » (Outils admin) : ajouter des titres au carrousel et choisir leur place (rien = défaut).
    • Statistiques avancées : les cases « Listes créées », « Favoris par membre » et « Profils publics » deviennent cliquables (détail complet).
-   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live, /api/admin/stats-detail).
+   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live, /api/admin/stats-detail, /api/admin/title-viewers, /api/hero-picks).
    À ajouter dans index.html, TOUT EN DERNIER :  <script src="lk10-live.js"></script> */
 (function () {
   'use strict';
@@ -74,7 +76,9 @@
 
   var st = document.createElement('style');
   st.textContent =
-    '#lk10-live{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:25px}#lk10-live>.users-list-container{flex:1;min-width:300px;margin-bottom:0}' +
+    '#lk10-live{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:25px}#lk10-live>.l10x-card{flex:1;min-width:300px}' +
+    '.l10x-card{background:linear-gradient(160deg,#171822,#12131b);border:1px solid #2a2b36;border-radius:16px;padding:15px;box-shadow:0 4px 10px rgba(0,0,0,.2);box-sizing:border-box}' +
+    '.l10x-card>h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:18px;color:#ddd}' +
     '.l10l-dot{color:#2ecc71;font-size:10px;margin-right:6px;animation:l10lp 1.4s ease-in-out infinite}@keyframes l10lp{50%{opacity:.25}}' +
     '.l10l-count{font-size:12px;font-weight:normal;color:#aaa;margin-left:6px}' +
     '.l10l-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}' +
@@ -104,17 +108,20 @@
     var m = document.querySelector('#analytics-overlay .analytics-modal'); if (!m) return null;
     var w = document.createElement('div'); w.id = 'lk10-live';
     w.innerHTML =
-      '<div class="users-list-container" id="l10l-now"><h3><i class="fas fa-circle l10l-dot"></i> En ce moment<span class="l10l-count" id="l10l-now-n"></span></h3>' +
+      '<div class="l10x-card fxd-card" id="l10l-now"><h3 class="fxd-h"><i class="fas fa-circle l10l-dot"></i> En ce moment<span class="l10l-count" id="l10l-now-n"></span><i class="fas fa-chevron-down fxd-chev"></i></h3>' +
       '<div class="l10l-tabs" data-w="now">' + tabs('now') + '</div><div class="l10l-sum" id="l10l-now-sum"></div><div class="users-list-box" id="l10l-now-list"><div class="l10l-empty">Chargement…</div></div></div>' +
-      '<div class="users-list-container" id="l10l-top"><h3><i class="fas fa-fire" style="color:#e67e22"></i> Les plus cliqués<span class="l10l-count" id="l10l-top-n"></span></h3>' +
+      '<div class="l10x-card fxd-card" id="l10l-top"><h3 class="fxd-h"><i class="fas fa-fire" style="color:#e67e22"></i> Les plus cliqués<span class="l10l-count" id="l10l-top-n"></span><i class="fas fa-chevron-down fxd-chev"></i></h3>' +
       '<div class="l10l-tabs" data-w="top">' + tabs('top') + '</div><div class="users-list-box" id="l10l-top-list"><div class="l10l-empty">Chargement…</div></div></div>';
     var after = $('fxd-adv') || m.querySelector('.stat-cards');
     if (after) after.after(w); else { var g = m.querySelector('.charts-grid'); if (g) g.before(w); else m.appendChild(w); }
     w.addEventListener('click', function (e) {
       var b = e.target.closest('.l10l-tabs button');
       if (b) { var wh = b.parentNode.dataset.w; S[wh] = b.dataset.k; b.parentNode.innerHTML = tabs(wh); render(); return; }
+      var hh = e.target.closest('.l10x-card > h3'); if (hh) { hh.parentNode.classList.toggle('fxd-closed'); return; }
       var it = e.target.closest('.l10l-it[data-id]');
-      if (it && it.dataset.id) openTitle(it.dataset.id);
+      if (!it || !it.dataset.id) return;
+      if (it.closest('#l10l-top')) openViewers(it.dataset.id, (it.querySelector('.l10l-ti') || {}).firstChild ? it.querySelector('.l10l-ti').firstChild.textContent : '');   // plus cliqués : qui l'a vu
+      else openTitle(it.dataset.id);
     });
     render();
     return w;
@@ -168,10 +175,107 @@
   var oA = window.openAnalytics;
   if (typeof oA === 'function') window.openAnalytics = function () {
     var r = oA.apply(this, arguments);
-    try { build(); setTimeout(function () { build(); refresh(); }, 300); } catch (e) { console.warn('lk10-live', e); }
+    try { build(); buildHero(); setTimeout(function () { build(); buildHero(); refresh(); }, 300); } catch (e) { console.warn('lk10-live', e); }
     return r;
   };
   setInterval(refresh, 15000);
+
+  /* ============================== 5. GRAND CARROUSEL DE L'ACCUEIL ==============================
+     Par défaut le site choisit seul (nouveautés + 1 film + 1 série au hasard). L'admin peut AJOUTER des titres en plus et choisir leur place
+     (place 1 = première slide). Si une sélection existe déjà dans le carrousel par défaut, elle est simplement déplacée à la place choisie.
+     Liste vide = comportement par défaut. */
+  var HP = [];                // sélection enregistrée : [{ id, pos }]
+  var HD = null;              // brouillon en cours d'édition (admin)
+  var HPmax = 8;
+  function moviesList() { try { return moviesDB || []; } catch (e) { return []; } }
+  function findMovie(id) { return moviesList().find(function (x) { return x && x.id === id; }); }
+  function applyPicks() {
+    if (!HP.length) return false;
+    var list; try { list = heroMovies.slice(); } catch (e) { return false; }
+    var before = list.map(function (m) { return m.id; }).join('|');
+    HP.slice().sort(function (a, b) { return a.pos - b.pos; }).forEach(function (p) {
+      var m = findMovie(p.id); if (!m) return;
+      list = list.filter(function (x) { return x.id !== m.id; });
+      list.splice(Math.max(0, Math.min(list.length, p.pos - 1)), 0, m);
+    });
+    try { heroMovies = list; } catch (e) { return false; }
+    return before !== list.map(function (m) { return m.id; }).join('|');
+  }
+  var oHeroR = window.renderHeroCarousel;
+  if (typeof oHeroR === 'function') window.renderHeroCarousel = function () {
+    try { applyPicks(); } catch (e) { console.warn('lk10-live hero', e); }
+    return oHeroR.apply(this, arguments);
+  };
+  function rerenderHero() { try { if (document.getElementById('hero-slides-container') && applyPicks()) window.renderHeroCarousel(); } catch (e) {} }
+  function loadPicks(cb) {
+    fetch(API_URL + '/api/hero-picks').then(function (r) { return r.json(); }).then(function (d) {
+      HP = d && d.success && Array.isArray(d.picks) ? d.picks : []; if (cb) cb(); else rerenderHero();
+    }).catch(function () { if (cb) cb(); });
+  }
+  loadPicks();
+
+  var hst = document.createElement('style');
+  hst.textContent =
+    '#lk10-hero-card{margin-bottom:20px}.l10h-help{font-size:12px;color:#999;line-height:1.45;margin:0 0 10px}' +
+    '.l10h-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}' +
+    '.l10h-row select{background:#1f1f1f;color:#fff;border:1px solid #333;border-radius:6px;padding:6px;font-family:inherit}' +
+    '.l10h-row .t{flex:1;min-width:0;color:#eee;font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l10h-row .t small{color:#888;font-weight:normal}' +
+    '.l10h-row button,.l10h-res button{background:transparent;color:#e74c3c;border:1px solid #444;border-radius:6px;padding:5px 9px;cursor:pointer;font-family:inherit}' +
+    '.l10h-res button{color:var(--primary,#ffde00);width:100%;text-align:left;margin-bottom:4px;padding:8px 10px;color:#ddd}.l10h-res button:hover{border-color:var(--primary,#ffde00);color:#fff}' +
+    '#l10h-q{width:100%;box-sizing:border-box;background:#1f1f1f;border:1px solid #333;color:#fff;border-radius:8px;padding:10px 12px;font-size:14px;margin:8px 0}' +
+    '.l10h-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.l10h-act button{border:0;border-radius:999px;padding:9px 16px;font-weight:bold;cursor:pointer;font-family:inherit}' +
+    '#l10h-save{background:var(--primary,#ffde00);color:#000}#l10h-reset{background:#222;color:#ddd;border:1px solid #444}.l10h-st{font-size:12px;margin-top:8px;color:#aaa}.l10h-st.err{color:#e74c3c}.l10h-st.ok{color:#2ecc71}';
+  document.head.appendChild(hst);
+
+  function hStatus(msg, cls) { var e = $('l10h-st'); if (e) { e.textContent = msg || ''; e.className = 'l10h-st ' + (cls || ''); } }
+  function hRender() {
+    var l = $('l10h-list'); if (!l || !HD) return;
+    var n = $('l10h-n'); if (n) n.textContent = HD.length ? '· ' + HD.length + ' ajouté' + (HD.length > 1 ? 's' : '') : '· par défaut';
+    l.innerHTML = HD.length ? HD.map(function (p, i) {
+      var m = findMovie(p.id), opts = '';
+      for (var k = 1; k <= HPmax; k++) opts += '<option value="' + k + '"' + (k === p.pos ? ' selected' : '') + '>Place ' + k + '</option>';
+      return '<div class="l10h-row"><select data-i="' + i + '">' + opts + '</select><div class="t">' + esc(m ? m.title : p.id) + ' <small>' + (m ? esc((m.year || '') + ' · ' + (m.type === 'serie' ? 'Série' : 'Film')) : 'introuvable') + '</small></div><button type="button" data-rm="' + i + '" title="Retirer">✕</button></div>';
+    }).join('') : '<div class="l10l-empty">Aucun titre ajouté : le carrousel est celui par défaut.</div>';
+  }
+  function hSearch() {
+    var q = ($('l10h-q').value || '').toLowerCase().trim(), r = $('l10h-res'); if (!r) return;
+    if (q.length < 2) { r.innerHTML = ''; return; }
+    var have = {}; (HD || []).forEach(function (p) { have[p.id] = 1; });
+    var res = moviesList().filter(function (m) { return m && m.id && m.type !== 'saga' && !have[m.id] && String(m.title || '').toLowerCase().indexOf(q) > -1; }).slice(0, 8);
+    r.innerHTML = res.length ? res.map(function (m) { return '<button type="button" data-add="' + esc(m.id) + '"><i class="fas fa-plus"></i> ' + esc(m.title) + ' <small style="color:#888">' + esc((m.year || '') + ' · ' + (m.type === 'serie' ? 'Série' : 'Film')) + '</small></button>'; }).join('') : '<div class="l10l-empty">Aucun résultat.</div>';
+  }
+  function hSave(list, okMsg) {
+    hStatus('Enregistrement…');
+    fetch(API_URL + '/api/admin/hero-picks', { method: 'POST', headers: { 'Content-Type': 'application/json', authorization: tok() }, body: JSON.stringify({ picks: list }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+        if (!d || !d.success) throw new Error((d && d.message) || 'Erreur (le serveur est-il à jour ?)');
+        HP = d.picks || []; HD = HP.map(function (p) { return { id: p.id, pos: p.pos }; }); hRender();
+        hStatus(okMsg + ' Va sur l\'accueil pour le voir.', 'ok');
+        try { if (!HP.length) { /* retour au défaut : le prochain chargement de l'accueil retrouve le tirage normal */ } else rerenderHero(); } catch (e) {}
+      }).catch(function (e) { hStatus(e.message || 'Erreur de connexion.', 'err'); });
+  }
+  function buildHero() {
+    var ex = $('lk10-hero-card'); if (ex && document.contains(ex)) return;
+    var m = document.querySelector('#analytics-overlay .analytics-modal'); if (!m) return;
+    var card = document.createElement('div'); card.id = 'lk10-hero-card'; card.className = 'l10x-card fxd-card';
+    card.innerHTML = '<h3 class="fxd-h"><i class="fas fa-images" style="color:var(--primary,#ffde00)"></i> Grand carrousel de l\'accueil<span class="l10l-count" id="l10h-n"></span><i class="fas fa-chevron-down fxd-chev"></i></h3>' +
+      '<p class="l10h-help">Par défaut le carrousel se compose tout seul (les nouveautés + un film et une série au hasard). Ici tu peux <b>ajouter</b> des films / séries en plus et choisir leur <b>place</b> (place 1 = première image). Si tu n\'ajoutes rien, rien ne change.</p>' +
+      '<div id="l10h-list"><div class="l10l-empty">Chargement…</div></div>' +
+      '<input type="text" id="l10h-q" placeholder="Chercher un film ou une série à ajouter…" autocomplete="off"><div class="l10h-res" id="l10h-res"></div>' +
+      '<div class="l10h-act"><button type="button" id="l10h-save"><i class="fas fa-save"></i> Enregistrer</button><button type="button" id="l10h-reset"><i class="fas fa-undo"></i> Revenir au défaut</button></div><div class="l10h-st" id="l10h-st"></div>';
+    var tools = $('fxd-tools'); if (tools) tools.after(card); else m.appendChild(card);
+    card.addEventListener('click', function (e) {
+      var hh = e.target.closest('h3'); if (hh && !e.target.closest('button,input,select')) { card.classList.toggle('fxd-closed'); return; }
+      var rm = e.target.closest('[data-rm]'); if (rm) { HD.splice(+rm.dataset.rm, 1); hRender(); hStatus('Modifié — pense à enregistrer.'); return; }
+      var ad = e.target.closest('[data-add]');
+      if (ad) { if (HD.length >= HPmax) return hStatus('Maximum ' + HPmax + ' titres.', 'err'); var used = {}; HD.forEach(function (p) { used[p.pos] = 1; }); var pos = 1; while (used[pos] && pos < HPmax) pos++; HD.push({ id: ad.dataset.add, pos: pos }); $('l10h-q').value = ''; $('l10h-res').innerHTML = ''; hRender(); hStatus('Ajouté — choisis sa place puis enregistre.'); return; }
+      if (e.target.closest('#l10h-save')) return hSave(HD, 'Carrousel enregistré ✔');
+      if (e.target.closest('#l10h-reset')) { HD = []; hRender(); return hSave([], 'Carrousel remis par défaut ✔'); }
+    });
+    card.addEventListener('change', function (e) { var s = e.target.closest('select[data-i]'); if (s && HD[+s.dataset.i]) { HD[+s.dataset.i].pos = +s.value; hStatus('Modifié — pense à enregistrer.'); } });
+    card.addEventListener('input', function (e) { if (e.target.id === 'l10h-q') hSearch(); });
+    loadPicks(function () { HD = HP.map(function (p) { return { id: p.id, pos: p.pos }; }); hRender(); });
+  }
 
   /* ============================== 4. STATISTIQUES AVANCÉES : cases cliquables ==============================
      « Listes créées », « Favoris par membre », « Profils publics » ouvrent le détail (qui, quoi, quels titres). */
@@ -220,7 +324,35 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m.classList.remove('open'); });
     return m;
   }
+  var VW = null;   // { id, title, data }
+  function ago(d) { if (!d) return ''; var m = Math.round((Date.now() - new Date(d).getTime()) / 60000); return m < 1 ? "à l'instant" : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.floor(m / 60) + ' h' : 'il y a ' + Math.floor(m / 1440) + ' j'; }
+  function renderViewers() {
+    var L = $('l10d-l'); if (!VW || !VW.data) return;
+    var q = ($('l10d-q').value || '').toLowerCase().trim(), d = VW.data, hit = function (u) { return !q || String(u.username).toLowerCase().indexOf(q) > -1; };
+    var w = d.watchers.filter(hit), cl = d.clickers.filter(hit);
+    var row = function (u, right) { return '<div class="l10d-row"><img class="l10l-av" style="width:30px;height:30px" src="' + esc(pic(u.pic)) + '" alt=""><b>' + esc(u.username) + '</b><span class="l10d-n">' + right + '</span></div>'; };
+    $('l10d-s').textContent = d.watchers.length + ' membre' + (d.watchers.length > 1 ? 's' : '') + ' l\'ont regardé · ' + (d.total || 0) + ' clic' + ((d.total || 0) > 1 ? 's' : '') + ' sur la fiche' + (d.clickers.length ? ' (' + d.clickers.length + ' membre' + (d.clickers.length > 1 ? 's' : '') + ')' : '');
+    L.innerHTML =
+      '<div style="margin:2px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px"><i class="fas fa-eye"></i> Ont regardé</div>' +
+      (w.length ? w.map(function (u) { return row(u, u.n + ' vue' + (u.n > 1 ? 's' : '')); }).join('') : '<div class="l10d-empty">Personne pour le moment.</div>') +
+      '<div style="margin:14px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px"><i class="fas fa-hand-pointer"></i> Ont cliqué sur la fiche</div>' +
+      (cl.length ? cl.map(function (u) { return row({ username: u.username, pic: '' }, u.n + ' clic' + (u.n > 1 ? 's' : '') + ' · ' + ago(u.last)); }).join('') : '<div class="l10d-empty">Aucun nom enregistré (les clics d\'avant la mise à jour n\'ont pas gardé le nom des membres).</div>') +
+      '<div style="text-align:center;margin-top:14px"><button type="button" class="l10l-open" style="background:var(--primary,#ffde00);color:#000;border:0;border-radius:999px;padding:9px 18px;font-weight:bold;cursor:pointer;font-family:inherit"><i class="fas fa-external-link-alt"></i> Ouvrir la fiche</button></div>';
+    var ob = L.querySelector('.l10l-open'); if (ob) ob.onclick = function () { $('l10d-modal').classList.remove('open'); openTitle(VW.id); };
+  }
+  function openViewers(id, title) {
+    detView = 'viewers'; var m = modal();
+    var TM = titleMap(); VW = { id: id, title: TM[id] || title || id, data: null };
+    $('l10d-h').innerHTML = '<i class="fas fa-fire" style="color:#e67e22"></i> ' + esc(VW.title);
+    $('l10d-q').value = ''; $('l10d-s').textContent = ''; $('l10d-l').innerHTML = '<div class="l10d-empty">Chargement…</div>';
+    m.classList.add('open');
+    fetch(API_URL + '/api/admin/title-viewers/' + encodeURIComponent(id), { headers: { authorization: tok() } }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (d) {
+      if (!d || !d.success) throw new Error((d && d.message) || 'Le serveur doit être mis à jour (server.js).');
+      if (VW && VW.id === id) { VW.data = d; renderViewers(); }
+    }).catch(function (e) { $('l10d-l').innerHTML = '<div class="l10d-empty">' + esc(e.message || 'Erreur de chargement.') + '</div>'; });
+  }
   function renderDetail() {
+    if (detView === 'viewers') return renderViewers();
     var d = DET.data, L = $('l10d-l'); if (!d || !L) return;
     var q = ($('l10d-q').value || '').toLowerCase().trim(), TM = titleMap(), has = function (s) { return !q || String(s || '').toLowerCase().indexOf(q) > -1; };
     var itemsHtml = function (ids) {
@@ -232,11 +364,19 @@
     var titles = function (ids) { return ids.map(function (it) { var id = typeof it === 'string' ? it : it.id; return TM[id] || (it && it.title) || ''; }).join(' '); };
     var h = '', sub = '', n = 0;
     if (detView === 'lists') {
-      var ls = d.lists.filter(function (l) { return has(l.name) || has(l.owner) || has(titles(l.items)); }); n = ls.length;
-      sub = d.lists.length + ' liste' + (d.lists.length > 1 ? 's' : '') + ' au total · ' + d.lists.filter(function (l) { return l.isPublic; }).length + ' publique(s)';
-      h = ls.map(function (l) {
-        return '<details class="l10d-d"><summary><b>' + esc(l.name) + '</b><span style="color:#999">par ' + esc(l.owner || 'inconnu') + '</span>' +
-          '<span class="l10d-bd" style="color:' + (l.isPublic ? '#2ecc71' : '#888') + '">' + (l.isPublic ? 'Publique' : 'Privée') + '</span><span class="l10d-n">' + l.items.length + ' titre' + (l.items.length > 1 ? 's' : '') + '</span></summary>' + itemsHtml(l.items) + '</details>';
+      var by = {}; d.lists.forEach(function (l) { var o = l.owner || 'inconnu'; (by[o] = by[o] || []).push(l); });
+      var owners = Object.keys(by).sort(function (x, y) { return by[y].length - by[x].length || x.localeCompare(y); });
+      var pubN = d.lists.filter(function (l) { return l.isPublic; }).length;
+      sub = owners.length + ' membre' + (owners.length > 1 ? 's' : '') + ' · ' + d.lists.length + ' liste' + (d.lists.length > 1 ? 's' : '') + ' (' + pubN + ' publique' + (pubN > 1 ? 's' : '') + ', ' + (d.lists.length - pubN) + ' privée' + (d.lists.length - pubN > 1 ? 's' : '') + ') — en tant qu\'admin tu vois aussi les listes privées';
+      h = owners.map(function (o) {
+        var all = by[o], ownerHit = has(o), ls = ownerHit ? all : all.filter(function (l) { return has(l.name) || has(titles(l.items)); });
+        if (!ls.length) return '';
+        var nt = all.reduce(function (s, l) { return s + l.items.length; }, 0);
+        return '<details class="l10d-d"' + (q ? ' open' : '') + '><summary><i class="fas fa-user" style="color:var(--primary,#ffde00)"></i><b>' + esc(o) + '</b><span class="l10d-n">' + all.length + ' liste' + (all.length > 1 ? 's' : '') + ' · ' + nt + ' titre' + (nt > 1 ? 's' : '') + '</span></summary>' +
+          '<div style="padding:6px 10px 8px">' + ls.map(function (l) {
+            return '<details class="l10d-d" style="background:rgba(255,255,255,.03)"' + (q ? ' open' : '') + '><summary><i class="fas fa-list" style="color:#888"></i><b>' + esc(l.name) + '</b>' +
+              '<span class="l10d-bd" style="color:' + (l.isPublic ? '#2ecc71' : '#888') + '">' + (l.isPublic ? 'Publique' : 'Privée') + '</span><span class="l10d-n">' + l.items.length + ' titre' + (l.items.length > 1 ? 's' : '') + '</span></summary>' + itemsHtml(l.items) + '</details>';
+          }).join('') + '</div></details>';
       }).join('');
     } else if (detView === 'favs') {
       var fs = d.favorites.filter(function (u) { return has(u.username) || has(titles(u.items)); }); n = fs.length;
