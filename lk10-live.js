@@ -7,9 +7,10 @@
        - « En ce moment » : qui regarde quoi, avec le type, l'épisode et depuis combien de temps (se rafraîchit toutes les 15 s) ;
        - « Les plus cliqués » : classement des fiches les plus ouvertes (filtrable Films / Séries / Animés).
    • « Les plus cliqués » : un clic sur un titre ouvre la liste des membres qui l'ont regardé / cliqué.
+   • Carte « Inscriptions & invitations » (Outils admin) : liste d'attente, codes d'invitation à usage unique, mode « sur invitation uniquement ».
    • Carte « Grand carrousel de l'accueil » (Outils admin) : ajouter des titres au carrousel et choisir leur place (rien = défaut).
    • Statistiques avancées : les cases « Listes créées », « Favoris par membre » et « Profils publics » deviennent cliquables (détail complet).
-   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live, /api/admin/stats-detail, /api/admin/title-viewers, /api/hero-picks).
+   Nécessite le server.js mis à jour (routes /api/track/click, /api/track/watching, /api/admin/live, /api/admin/stats-detail, /api/admin/title-viewers, /api/hero-picks, /api/admin/waitlist...).
    À ajouter dans index.html, TOUT EN DERNIER :  <script src="lk10-live.js"></script> */
 (function () {
   'use strict';
@@ -175,7 +176,7 @@
   var oA = window.openAnalytics;
   if (typeof oA === 'function') window.openAnalytics = function () {
     var r = oA.apply(this, arguments);
-    try { build(); buildHero(); setTimeout(function () { build(); buildHero(); refresh(); }, 300); } catch (e) { console.warn('lk10-live', e); }
+    try { build(); buildHero(); buildWait(); setTimeout(function () { build(); buildHero(); buildWait(); refresh(); }, 300); } catch (e) { console.warn('lk10-live', e); }
     return r;
   };
   setInterval(refresh, 15000);
@@ -184,6 +185,124 @@
      Par défaut le site choisit seul (nouveautés + 1 film + 1 série au hasard). L'admin peut AJOUTER des titres en plus et choisir leur place
      (place 1 = première slide). Si une sélection existe déjà dans le carrousel par défaut, elle est simplement déplacée à la place choisie.
      Liste vide = comportement par défaut. */
+
+  /* ============================== 6. INSCRIPTIONS & INVITATIONS (liste d'attente) ==============================
+     Mode « Ouvertes » : inscription avec le code Discord (comme avant). Mode « Sur invitation » : il faut un code d'invitation à usage unique.
+     Les visiteurs demandent une invitation (lk10-waitlist.js) ; ici tu acceptes (code créé + envoyé par e-mail) ou tu refuses. */
+  var W = { mode: 'open', requests: [], invites: [] }, wLoaded = false;
+  var wst = document.createElement('style');
+  wst.textContent =
+    '#lk10-wl-card{margin-bottom:20px}.l10w-sec{margin:14px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px}' +
+    '.l10w-mode{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;font-size:13px;color:#bbb}' +
+    '.l10w-mode button{background:#1f1f1f;color:#bbb;border:1px solid #333;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit;font-size:13px}' +
+    '.l10w-mode button.on{background:var(--primary,#ffde00);color:#000;border-color:var(--primary,#ffde00);font-weight:bold}' +
+    '.l10w-gen{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:#ccc}.l10w-gen label{display:flex;align-items:center;gap:6px;cursor:pointer}' +
+    '.l10w-gen select{background:#1f1f1f;color:#fff;border:1px solid #333;border-radius:6px;padding:6px;font-family:inherit}' +
+    '.l10w-btn{border:0;border-radius:999px;padding:8px 15px;font-weight:bold;cursor:pointer;font-family:inherit;font-size:13px;background:var(--primary,#ffde00);color:#000}' +
+    '.l10w-btn.gr{background:#222;color:#ddd;border:1px solid #444}.l10w-btn.ok{background:#2ecc71}.l10w-btn.no{background:#e74c3c;color:#fff}.l10w-btn:disabled{opacity:.5;cursor:default}' +
+    '.l10w-req{padding:10px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}.l10w-req .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:#eee}' +
+    '.l10w-req .h small{color:#888}.l10w-req .m{font-size:12px;color:#aaa;font-style:italic;margin:5px 0 0}.l10w-req .b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}' +
+    '.l10w-code{margin:10px 0;padding:12px;border:1px dashed var(--primary,#ffde00);border-radius:10px;background:rgba(255,222,0,.06);font-size:13px;color:#ddd}' +
+    '.l10w-code code{display:inline-block;font-size:20px;letter-spacing:2px;color:var(--primary,#ffde00);font-weight:bold;margin:0 8px 4px 0}' +
+    '.l10w-code .n{font-size:12px;color:#aaa;margin-top:4px}.l10w-card details{margin-top:10px}.l10w-card summary{cursor:pointer;color:#bbb;font-size:13px}' +
+    '.l10w-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 8px;border-radius:6px;background:rgba(255,255,255,.03);margin-top:5px;font-size:12px;color:#ccc}' +
+    '.l10w-row .s{margin-left:auto;color:#999}.l10w-row .vip{color:#f1c40f;font-weight:bold}';
+  document.head.appendChild(wst);
+
+  var wApi = function (path, method, body) {
+    var o = { method: method || 'GET', headers: { authorization: tok() } };
+    if (body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch(API_URL + path, o).then(function (r) { return r.json().catch(function () { return {}; }); });
+  };
+  var fdate = function (d) { try { return d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : ''; } catch (e) { return ''; } };
+  function wStatus(msg, cls) { var e = $('l10w-st'); if (e) { e.textContent = msg || ''; e.className = 'l10h-st ' + (cls || ''); } }
+  function wOpts() { return { vip: !!($('l10w-vip') || {}).checked, days: parseInt(($('l10w-days') || {}).value, 10), sendEmail: !!($('l10w-mail') || {}).checked }; }
+  function wShowCode(code, note) {
+    var b = $('l10w-codebox'); if (!b) return;
+    b.innerHTML = '<div class="l10w-code"><code>' + esc(code) + '</code><button type="button" class="l10w-btn gr" data-copy="' + esc(code) + '"><i class="fas fa-copy"></i> Copier</button>' +
+      '<div class="n">' + esc(note || '') + ' Note-le maintenant : le code ne sera plus jamais affiché en entier.</div></div>';
+  }
+  function wRender() {
+    if (!$('l10w-pend')) return;
+    var pend = W.requests.filter(function (r) { return r.status === 'pending'; }), done = W.requests.filter(function (r) { return r.status !== 'pending'; });
+    $('l10w-n').textContent = pend.length ? '· ' + pend.length + ' en attente' : '· aucune demande';
+    document.querySelectorAll('#lk10-wl-card .l10w-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === W.mode); });
+    $('l10w-modehelp').textContent = W.mode === 'invite'
+      ? "Mode actuel : sur invitation. Personne ne peut créer de compte sans un code d'invitation que tu as envoyé (le code Discord ne suffit plus pour s'inscrire, mais les membres existants se connectent normalement)."
+      : "Mode actuel : ouvert. On s'inscrit avec le code Discord, comme avant. Les codes d'invitation marchent aussi.";
+    $('l10w-pend').innerHTML = pend.length ? pend.map(function (r) {
+      return '<div class="l10w-req" data-id="' + esc(r.id) + '"><div class="h"><b>' + esc(r.username || 'Pseudo non précisé') + '</b><span>' + esc(r.email) + '</span><small>' + fdate(r.createdAt) + '</small></div>' +
+        (r.message ? '<div class="m">« ' + esc(r.message) + ' »</div>' : '') +
+        '<div class="b"><button type="button" class="l10w-btn ok" data-act="approve"><i class="fas fa-check"></i> Accepter</button><button type="button" class="l10w-btn no" data-act="refuse"><i class="fas fa-times"></i> Refuser</button></div></div>';
+    }).join('') : '<div class="l10l-empty">Aucune demande en attente.</div>';
+    $('l10w-done').innerHTML = done.length ? done.map(function (r) {
+      return '<div class="l10w-row" data-id="' + esc(r.id) + '"><span style="color:' + (r.status === 'approved' ? '#2ecc71' : '#e74c3c') + '">' + (r.status === 'approved' ? '✔ Acceptée' : '✖ Refusée') + '</span><b>' + esc(r.username || '—') + '</b><span>' + esc(r.email) + '</span>' +
+        '<span class="s">' + fdate(r.decidedAt || r.createdAt) + '</span>' + (r.status === 'approved' ? '<button type="button" class="l10w-btn gr" data-act="approve" title="Créer un nouveau code (l\'ancien est annulé)">Nouveau code</button>' : '') + '<button type="button" class="l10w-btn gr" data-act="del" title="Supprimer">🗑</button></div>';
+    }).join('') : '<div class="l10l-empty">Rien pour le moment.</div>';
+    var now = Date.now();
+    $('l10w-codes').innerHTML = W.invites.length ? W.invites.map(function (i) {
+      var exp = i.expiresAt ? new Date(i.expiresAt).getTime() : 0, state = i.used ? '<span style="color:#2ecc71">Utilisé par ' + esc(i.usedBy) + ' (' + fdate(i.usedAt) + ')</span>' : (exp && exp < now ? '<span style="color:#888">Expiré / annulé</span>' : '<span style="color:var(--primary,#ffde00)">Valable' + (exp ? " jusqu'au " + fdate(exp) : ' sans limite') + '</span>');
+      return '<div class="l10w-row"><b>…' + esc(i.hint) + '</b>' + (i.vip ? '<span class="vip">VIP</span>' : '') + '<span>' + esc(i.label || i.email || '') + '</span><span class="s">' + state + '</span>' +
+        (!i.used && !(exp && exp < now) ? '<button type="button" class="l10w-btn gr" data-revoke="' + esc(i.id) + '">Annuler</button>' : '') + '</div>';
+    }).join('') : '<div class="l10l-empty">Aucun code créé pour le moment.</div>';
+  }
+  function wLoad() {
+    wApi('/api/admin/waitlist').then(function (d) {
+      if (!d || !d.success) throw new Error((d && d.message) || 'Le serveur doit être mis à jour (server.js).');
+      W = { mode: d.mode, requests: d.requests || [], invites: d.invites || [] }; wLoaded = true; wStatus(''); wRender();
+    }).catch(function (e) { wStatus(e.message || 'Erreur de chargement.', 'err'); });
+  }
+  function buildWait() {
+    var ex = $('lk10-wl-card'); if (ex && document.contains(ex)) return;
+    var m = document.querySelector('#analytics-overlay .analytics-modal'); if (!m) return;
+    var card = document.createElement('div'); card.id = 'lk10-wl-card'; card.className = 'l10x-card fxd-card l10w-card';
+    card.innerHTML = '<h3 class="fxd-h"><i class="fas fa-ticket-alt" style="color:var(--primary,#ffde00)"></i> Inscriptions &amp; invitations<span class="l10l-count" id="l10w-n"></span><i class="fas fa-chevron-down fxd-chev"></i></h3>' +
+      '<div class="l10w-mode"><span>Inscriptions :</span><button type="button" data-mode="open">Ouvertes (code Discord)</button><button type="button" data-mode="invite">Sur invitation uniquement</button></div>' +
+      '<p class="l10h-help" id="l10w-modehelp"></p>' +
+      '<div class="l10w-sec">Options des codes</div>' +
+      '<div class="l10w-gen"><label><input type="checkbox" id="l10w-vip"> Compte VIP</label><select id="l10w-days"><option value="7">Valable 7 jours</option><option value="30">Valable 30 jours</option><option value="0">Sans limite</option></select>' +
+      '<label><input type="checkbox" id="l10w-mail" checked> Envoyer par e-mail (si accepté)</label><button type="button" class="l10w-btn" id="l10w-gen"><i class="fas fa-plus"></i> Créer un code libre</button></div>' +
+      '<div id="l10w-codebox"></div><div class="l10h-st" id="l10w-st"></div>' +
+      '<div class="l10w-sec">Demandes en attente</div><div id="l10w-pend"><div class="l10l-empty">Chargement…</div></div>' +
+      '<details><summary>Historique des demandes</summary><div id="l10w-done"></div></details>' +
+      '<details><summary>Codes créés</summary><div id="l10w-codes"></div></details>';
+    var tools = $('fxd-tools'); if (tools) tools.after(card); else m.appendChild(card);
+    card.addEventListener('click', function (e) {
+      var hh = e.target.closest('h3'); if (hh) { card.classList.toggle('fxd-closed'); return; }
+      var cp = e.target.closest('[data-copy]');
+      if (cp) { try { navigator.clipboard.writeText(cp.dataset.copy); cp.innerHTML = '<i class="fas fa-check"></i> Copié'; } catch (er) { prompt('Copie le code :', cp.dataset.copy); } return; }
+      var md = e.target.closest('[data-mode]');
+      if (md) { wStatus('Enregistrement…'); wApi('/api/admin/signup-mode', 'POST', { mode: md.dataset.mode }).then(function (d) { if (d && d.success) { W.mode = d.mode; wRender(); wStatus('Mode enregistré ✔', 'ok'); } else wStatus('Erreur', 'err'); }); return; }
+      var rv = e.target.closest('[data-revoke]');
+      if (rv) { wApi('/api/admin/invites/' + rv.dataset.revoke + '/revoke', 'POST', {}).then(wLoad); return; }
+      if (e.target.closest('#l10w-gen')) {
+        var o = wOpts(); wStatus('Création…');
+        wApi('/api/admin/invites', 'POST', { count: 1, vip: o.vip, days: o.days, label: 'Code libre' }).then(function (d) {
+          if (!d || !d.success) return wStatus('Erreur (le serveur est-il à jour ?)', 'err');
+          wShowCode(d.codes[0], o.vip ? 'Code VIP à usage unique.' : 'Code à usage unique.'); wStatus(''); wLoad();
+        }); return;
+      }
+      var act = e.target.closest('[data-act]'); if (!act) return;
+      var row = act.closest('[data-id]'); if (!row) return;
+      var id = row.dataset.id, a = act.dataset.act;
+      if (a === 'approve') {
+        var o2 = wOpts(); act.disabled = true; wStatus('Création du code…');
+        wApi('/api/admin/waitlist/' + id + '/approve', 'POST', { vip: o2.vip, days: o2.days || 7, sendEmail: o2.sendEmail }).then(function (d) {
+          if (!d || !d.success) { act.disabled = false; return wStatus((d && d.message) || 'Erreur', 'err'); }
+          wShowCode(d.code, d.emailed ? 'E-mail envoyé ✔ — ' : (o2.sendEmail ? "L'e-mail n'a pas pu partir : envoie-lui le code toi-même. " : 'Aucun e-mail envoyé (case décochée). '));
+          wStatus('Demande acceptée ✔', 'ok'); wLoad();
+        });
+      } else if (a === 'refuse') {
+        if (!confirm('Refuser cette demande ?')) return;
+        wApi('/api/admin/waitlist/' + id + '/refuse', 'POST', { notify: false }).then(function () { wLoad(); });
+      } else if (a === 'del') {
+        if (!confirm('Supprimer cette demande de la liste ?')) return;
+        wApi('/api/admin/waitlist/' + id, 'DELETE').then(function () { wLoad(); });
+      }
+    });
+    wLoad();
+  }
+
   var HP = [];                // sélection enregistrée : [{ id, pos }]
   var HD = null;              // brouillon en cours d'édition (admin)
   var HPmax = 8;

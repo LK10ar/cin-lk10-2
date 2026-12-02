@@ -3265,7 +3265,7 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
         }
 
         const bodyData = { username, password };
-        if (!isLoginMode) { bodyData.gateCode = localStorage.getItem('lk10_gate_code') || ''; bodyData.email = email; if (window.__signupAvatar) bodyData.profilePic = window.__signupAvatar; }
+        if (!isLoginMode) { bodyData.gateCode = window.lk10GateCode ? window.lk10GateCode() : (localStorage.getItem('lk10_gate_code') || ''); bodyData.email = email; if (window.__signupAvatar) bodyData.profilePic = window.__signupAvatar; }
 
         try {
             const res = await fetch(API_URL + endpoint, {
@@ -3290,7 +3290,7 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
                     alert("✅ Compte créé avec succès ! Connecte-toi maintenant.");
                     toggleAuthMode();
                 }
-            } else { alert("❌ " + data.message); }
+            } else { alert("❌ " + data.message); if (data.needInvite && window.lk10NeedInvite) window.lk10NeedInvite(); }
         } catch (e) { alert("❌ Erreur serveur"); }
     }
 
@@ -6702,6 +6702,7 @@ function buildNetflixHome() {
     <script src="lk10-deco.js?v=4"></script>
    <script src="lk10-similaires.js?v=4"></script>
     <script src="lk10-live.js"></script>
+    <script src="lk10-waitlist.js"></script>
 
 </body>
 </html>
