@@ -1,108 +1,225 @@
-/* Ciné LK10 — lk10-waitlist.js : INSCRIPTION SUR INVITATION (côté visiteur)
-   • Écran d'accès : en plus du code, deux liens « Déjà membre ? Se connecter » et « Pas de code ? Demander une invitation ».
-   • « Demander une invitation » : petit formulaire (pseudo souhaité, e-mail, message) -> liste d'attente. L'admin accepte ou refuse dans son panel
-     et le code d'invitation (à usage unique) est envoyé par e-mail.
-   • Inscription : un champ « Code d'invitation » apparaît quand il en faut un (mode « sur invitation » activé par l'admin).
-   À ajouter dans index.html, TOUT EN DERNIER :  <script src="lk10-waitlist.js"></script>  */
+/* Ciné LK10 — lk10-waitlist.js (v2) : ACCÈS LIBRE + CODE VIP FACULTATIF + « DEMANDER UNE INVITATION » refait
+   • Plus d'écran « code d'accès » : le site s'ouvre directement sur Connexion / Inscription.
+   • Inscription gratuite : il n'y a PLUS besoin de code d'invitation.
+   • En bas du formulaire (connexion ET inscription) : case « Code VIP (facultatif) ».
+       - vide                      -> forfait gratuit
+       - clé VIP  VIP-XXXX-XXXX-XXXX -> VIP activé (à l'inscription, ou juste après la connexion pour un compte existant)
+       - invitation LK10-XXXXX-XXXXX -> acceptée aussi (VIP offert si l'invitation le prévoit)
+   • « Demander une invitation » : nouvelle fenêtre (étapes, champs avec icônes, compteur, écran de succès). Les demandes arrivent toujours
+     dans le panel admin (liste d'attente) et le code est envoyé par e-mail.
+   À ajouter dans index.html, TOUT EN DERNIER (déjà en place : même nom de fichier, tu remplaces juste le fichier). */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var needInvite = false, inviteOnly = false;
-  var stored = function () { try { return localStorage.getItem('lk10_gate_code') || ''; } catch (e) { return ''; } };
+  var TOKEN_KEY = 'monBadgeCineLK10';
+  var loginMode = function () { try { return !!isLoginMode; } catch (e) { return true; } };
 
+  /* ====================== CSS ====================== */
   var st = document.createElement('style');
   st.textContent =
-    '#gate-extra{display:flex;flex-direction:column;gap:8px;margin-top:14px;text-align:center}' +
-    '#gate-extra a{color:#aaa;font-size:13px;cursor:pointer;text-decoration:none}#gate-extra a b{color:var(--primary,#ffde00)}#gate-extra a:hover{color:#fff}' +
-    '#wl-modal{display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:16px}#wl-modal.open{display:flex}' +
-    '.wl-box{position:relative;width:min(440px,100%);max-height:92vh;overflow-y:auto;background:#151515;border:1px solid #333;border-top:3px solid var(--primary,#ffde00);border-radius:14px;padding:26px 22px 22px;color:#eee;font-family:inherit}' +
-    '.wl-box h2{margin:0 0 6px;font-size:22px;color:var(--primary,#ffde00)}.wl-box p{margin:0 0 14px;font-size:13px;line-height:1.5;color:#aaa}' +
-    '.wl-box label{display:block;font-size:12px;color:#bbb;margin:10px 0 4px}' +
-    '.wl-box input,.wl-box textarea{width:100%;box-sizing:border-box;background:#1f1f1f;border:1px solid #333;color:#fff;border-radius:8px;padding:11px 12px;font-size:14px;font-family:inherit}' +
-    '.wl-box textarea{min-height:70px;resize:vertical}.wl-box input:focus,.wl-box textarea:focus{outline:none;border-color:var(--primary,#ffde00)}' +
-    '.wl-x{position:absolute;top:8px;right:12px;background:none;border:0;color:#888;font-size:28px;cursor:pointer;line-height:1}.wl-x:hover{color:#fff}' +
-    '.wl-go{width:100%;margin-top:16px;background:var(--primary,#ffde00);color:#000;border:0;border-radius:8px;padding:13px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit}.wl-go:disabled{opacity:.5;cursor:default}' +
-    '.wl-msg{margin-top:12px;font-size:13px;text-align:center;min-height:18px}.wl-msg.err{color:#e74c3c}.wl-msg.ok{color:#2ecc71}';
+    /* case Code VIP */
+    '#lk10-vip-row{margin-top:2px}' +
+    '#lk10-vip-row label{display:flex;align-items:center;gap:8px}' +
+    '#lk10-vip-row label em{font-style:normal;font-weight:normal;letter-spacing:0;text-transform:none;color:#666;font-size:11px}' +
+    '#lk10-vip-row .lk10-in>i:first-child{color:#c9a227}' +
+    '#vip-input{text-transform:uppercase;letter-spacing:1.5px;font-family:"Courier New",monospace;font-weight:bold}' +
+    '#vip-input.ok{border-color:rgba(46,204,113,.7)!important}#vip-input.bad{border-color:rgba(231,76,60,.8)!important}' +
+    '.lk10-vip-hint{font-size:12px;line-height:1.5;color:#8d8d8d;margin:2px 2px 0}' +
+    '.lk10-vip-hint b{color:#ddd}.lk10-vip-hint a{color:var(--primary,#ffde00);cursor:pointer;text-decoration:none;font-weight:bold;white-space:nowrap}.lk10-vip-hint a:hover{text-decoration:underline}' +
+    /* fenêtre « demander une invitation » */
+    '#wl-modal{display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;overflow-y:auto}' +
+    '#wl-modal.open{display:flex;animation:wlFade .2s ease}@keyframes wlFade{from{opacity:0}to{opacity:1}}' +
+    '.wl-box{position:relative;margin:auto;width:min(480px,100%);background:linear-gradient(180deg,#191919,#111);border:1px solid #2c2c2c;border-radius:18px;color:#eee;font-family:inherit;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:wlUp .28s cubic-bezier(.2,.8,.2,1)}' +
+    '@keyframes wlUp{from{transform:translateY(18px) scale(.97);opacity:0}to{transform:none;opacity:1}}' +
+    '.wl-head{position:relative;padding:28px 26px 20px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,rgba(255,222,0,.16),transparent 70%)}' +
+    '.wl-ico{width:62px;height:62px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;color:#000;background:var(--primary,#ffde00);box-shadow:0 0 0 7px rgba(255,222,0,.12),0 10px 30px rgba(255,222,0,.25)}' +
+    '.wl-head h2{margin:0 0 6px;font-size:23px;font-weight:900;color:#fff;letter-spacing:-.2px}' +
+    '.wl-head p{margin:0;font-size:13px;line-height:1.5;color:#a5a5a5}' +
+    '.wl-x{position:absolute;top:10px;right:12px;width:34px;height:34px;background:rgba(255,255,255,.06);border:0;border-radius:50%;color:#aaa;font-size:22px;line-height:1;cursor:pointer;transition:.2s}.wl-x:hover{background:rgba(255,255,255,.14);color:#fff}' +
+    '.wl-steps{display:flex;justify-content:center;gap:6px;padding:0 20px 4px;font-size:11px;color:#777}' +
+    '.wl-steps span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid #2a2a2a;border-radius:999px;padding:5px 10px;white-space:nowrap}' +
+    '.wl-steps b{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--primary,#ffde00);color:#000;font-size:10px}' +
+    '.wl-body{padding:16px 26px 26px}' +
+    '.wl-f{margin-top:14px;text-align:left}' +
+    '.wl-f label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:#8d8d8d;margin:0 2px 6px}' +
+    '.wl-f label em{font-style:normal;font-weight:normal;letter-spacing:0;text-transform:none;color:#666}' +
+    '.wl-in{position:relative}.wl-in>i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#555;font-size:14px;pointer-events:none}' +
+    '.wl-in.ta>i{top:16px;transform:none}' +
+    '.wl-box input,.wl-box textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#fff;border-radius:10px;padding:0 14px 0 42px;height:48px;font-size:14px;font-family:inherit;transition:.2s}' +
+    '.wl-box textarea{height:auto;min-height:84px;padding:13px 14px 13px 42px;resize:vertical;line-height:1.45}' +
+    '.wl-box input::placeholder,.wl-box textarea::placeholder{color:#666}' +
+    '.wl-box input:focus,.wl-box textarea:focus{outline:none;border-color:rgba(255,222,0,.65);background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(255,222,0,.09)}' +
+    '.wl-box input.err{border-color:#e74c3c;box-shadow:0 0 0 3px rgba(231,76,60,.12)}' +
+    '.wl-go{width:100%;margin-top:20px;height:50px;background:var(--primary,#ffde00);color:#000;border:0;border-radius:10px;font-weight:900;font-size:15px;letter-spacing:.4px;cursor:pointer;font-family:inherit;transition:.2s;display:flex;align-items:center;justify-content:center;gap:9px}' +
+    '.wl-go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 26px rgba(255,222,0,.25)}.wl-go:disabled{opacity:.55;cursor:default}' +
+    '.wl-msg{margin-top:12px;font-size:13px;text-align:center;min-height:18px;line-height:1.45}.wl-msg.err{color:#ff6b5b}' +
+    '.wl-note{margin-top:14px;font-size:11.5px;color:#6f6f6f;text-align:center;line-height:1.5}.wl-note i{color:#888;margin-right:4px}' +
+    '.wl-done{display:none;padding:34px 26px 30px;text-align:center}' +
+    '.wl-box.sent .wl-form{display:none}.wl-box.sent .wl-done{display:block}' +
+    '.wl-ok{width:74px;height:74px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:#000;background:#2ecc71;box-shadow:0 0 0 8px rgba(46,204,113,.14);animation:wlPop .5s cubic-bezier(.2,1.4,.3,1)}' +
+    '@keyframes wlPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}' +
+    '.wl-done h3{margin:0 0 8px;font-size:21px;color:#fff}.wl-done p{margin:0 0 6px;font-size:13.5px;line-height:1.55;color:#aaa}.wl-done .wl-mailto{color:var(--primary,#ffde00);font-weight:bold;word-break:break-all}' +
+    '.wl-done .wl-go{margin-top:22px;background:#222;color:#ddd;border:1px solid #3a3a3a}' +
+    '@media (max-width:480px){.wl-head{padding:24px 18px 16px}.wl-body{padding:14px 18px 22px}.wl-steps span:nth-child(3){display:none}}';
   document.head.appendChild(st);
 
-  /* ---------- 1. Écran d'accès ---------- */
-  function addExtras() {
-    var modal = document.querySelector('#discord-overlay .discord-modal'), form = $('auth-form');
-    if (!modal || !form || $('gate-extra')) return;
-    var d = document.createElement('div'); d.id = 'gate-extra';
-    d.innerHTML = '<a id="gx-login">Déjà membre ? <b>Se connecter</b></a><a id="gx-wait">Pas de code ? <b>Demander une invitation</b></a>';
-    form.after(d);
-    $('gx-login').onclick = function () { try { isLoginMode = true; switchToAuthUI(); } catch (e) {} };
-    $('gx-wait').onclick = openWait;
-  }
-  function gateTexts() {
-    if (!inviteOnly || !$('access-code-input')) return;
-    var t = $('auth-title'), p = $('auth-desc'), inp = $('access-code-input');
-    if (t) t.textContent = 'Ciné LK10 est sur invitation';
-    if (p) p.textContent = "Entre ton code d'invitation pour créer ton compte. Tu n'en as pas ? Demande une invitation : chaque demande est validée à la main.";
-    if (inp) inp.placeholder = "Code d'invitation (LK10-XXXXX-XXXXX)";
-  }
-  fetch(API_URL + '/api/signup-mode').then(function (r) { return r.json(); }).then(function (d) { inviteOnly = !!(d && d.mode === 'invite'); gateTexts(); }).catch(function () {});
-  addExtras();
-
-  /* ---------- 2. Formulaire « demander une invitation » ---------- */
-  function openWait() {
-    var m = $('wl-modal');
-    if (!m) {
-      m = document.createElement('div'); m.id = 'wl-modal';
-      m.innerHTML = '<div class="wl-box"><button class="wl-x" aria-label="Fermer">&times;</button><h2><i class="fas fa-ticket-alt"></i> Demander une invitation</h2>' +
-        '<p>Laisse ton adresse e-mail : si ta demande est acceptée, tu recevras ton code d\'invitation personnel par e-mail (pense à regarder les spams).</p>' +
-        '<label for="wl-user">Pseudo souhaité (facultatif)</label><input id="wl-user" maxlength="20" autocomplete="off" placeholder="Ton futur pseudo">' +
-        '<label for="wl-mail">Adresse e-mail *</label><input id="wl-mail" type="email" maxlength="120" autocomplete="email" placeholder="exemple@email.com">' +
-        '<label for="wl-msg">Un petit mot (facultatif)</label><textarea id="wl-msg" maxlength="300" placeholder="Comment as-tu connu le site ?"></textarea>' +
-        '<button class="wl-go" id="wl-go"><i class="fas fa-paper-plane"></i> Envoyer ma demande</button><div class="wl-msg" id="wl-res"></div></div>';
-      document.body.appendChild(m);
-      m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.wl-x')) m.classList.remove('open'); });
-      $('wl-go').onclick = function () {
-        var b = $('wl-go'), r = $('wl-res'), mail = $('wl-mail').value.trim();
-        if (!/^\S+@\S+\.\S+$/.test(mail)) { r.className = 'wl-msg err'; r.textContent = 'Entre une adresse e-mail valide.'; return; }
-        b.disabled = true; r.className = 'wl-msg'; r.textContent = 'Envoi…';
-        fetch(API_URL + '/api/waitlist/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, username: $('wl-user').value.trim(), message: $('wl-msg').value.trim() }) })
-          .then(function (x) { return x.json().catch(function () { return {}; }); }).then(function (d) {
-            if (d && d.success) { r.className = 'wl-msg ok'; r.textContent = d.message || 'Demande envoyée !'; b.style.display = 'none'; }
-            else { r.className = 'wl-msg err'; r.textContent = (d && d.message) || 'Erreur, réessaie plus tard.'; b.disabled = false; }
-          }).catch(function () { r.className = 'wl-msg err'; r.textContent = 'Serveur indisponible, réessaie plus tard.'; b.disabled = false; });
-      };
-    }
-    $('wl-go').style.display = ''; $('wl-go').disabled = false; $('wl-res').textContent = '';
-    m.classList.add('open'); setTimeout(function () { var u = $('wl-user'); if (u) u.focus(); }, 50);
+  /* ====================== 1. PLUS D'ÉCRAN « CODE D'ACCÈS » ====================== */
+  /* On ouvre directement sur « Connexion » (avec le lien « S'inscrire gratuitement »). */
+  function skipGate() {
+    try {
+      if ($('access-code-input')) { isLoginMode = true; switchToAuthUI(); }
+      var d = $('gate-extra'); if (d) d.remove();
+    } catch (e) { console.warn('lk10-waitlist/skipGate', e); }
   }
 
-  /* ---------- 3. Inscription : champ « Code d'invitation » ---------- */
-  function inviteRow(show) {
+  /* ====================== 2. CASE « CODE VIP » ====================== */
+  function hintHtml() {
+    return loginMode()
+      ? 'Tu as une <b>clé VIP</b> ? Entre-la ici, elle sera activée dès ta connexion. Sinon laisse vide. ' +
+        '<a data-wl="offers">Voir les offres VIP</a>'
+      : 'Sans code, ton compte est en <b>forfait gratuit</b>. Avec une clé VIP, tu l\'actives dès l\'inscription. ' +
+        '<a data-wl="ask">Demander une invitation</a> · <a data-wl="offers">Voir les offres VIP</a>';
+  }
+  function addVipRow() {
     var f = $('auth-form'); if (!f) return;
-    var row = $('lk10-invite-row');
-    if (!row && show) {
-      row = document.createElement('div'); row.id = 'lk10-invite-row'; row.className = 'lk10-f';
-      row.innerHTML = '<label for="invite-input">Code d\'invitation</label><div class="lk10-in"><i class="fas fa-ticket-alt"></i><input type="text" id="invite-input" placeholder="LK10-XXXXX-XXXXX" autocomplete="off" spellcheck="false"></div>' +
-        '<div style="font-size:12px;margin-top:6px"><a style="color:#aaa;cursor:pointer" id="wl-ask">Pas de code ? <b style="color:var(--primary,#ffde00)">Demander une invitation</b></a></div>';
+    var row = $('lk10-vip-row');
+    if (!row) {
+      row = document.createElement('div'); row.id = 'lk10-vip-row'; row.className = 'lk10-f';
+      row.innerHTML = '<label for="vip-input">Code VIP <em>(facultatif)</em></label>' +
+        '<div class="lk10-in"><i class="fas fa-crown"></i><input type="text" id="vip-input" placeholder="VIP-XXXX-XXXX-XXXX" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>' +
+        '<div class="lk10-vip-hint" id="lk10-vip-hint"></div>';
       var btn = $('auth-btn'); if (btn) btn.before(row); else f.appendChild(row);
-      $('wl-ask').onclick = openWait;
+      row.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-wl]'); if (!a) return;
+        if (a.dataset.wl === 'ask') openWait(); else window.open('vip.html', '_blank');
+      });
+      $('vip-input').addEventListener('input', function () { this.classList.remove('ok', 'bad'); });
     }
-    if (row) row.style.display = show ? '' : 'none';
+    var h = $('lk10-vip-hint'); if (h) h.innerHTML = hintHtml();
   }
-  function syncInvite() {
-    var signup; try { signup = !isLoginMode; } catch (e) { signup = false; }
-    inviteRow(signup && (needInvite || inviteOnly || !stored()));
-  }
+  function vipCode() { var i = $('vip-input'); return i && i.value ? i.value.trim() : ''; }
+
   var oSw = window.switchToAuthUI;
   if (typeof oSw === 'function') window.switchToAuthUI = function () {
     var r = oSw.apply(this, arguments);
-    try { var ge = $('gate-extra'); if (ge) ge.style.display = 'none'; syncInvite(); } catch (e) {}
+    try { addVipRow(); } catch (e) {}
     return r;
   };
   var oAp = window.lk10ApplyAuthMode;
   if (typeof oAp === 'function') window.lk10ApplyAuthMode = function () {
     var r = oAp.apply(this, arguments);
-    try { syncInvite(); } catch (e) {}
+    try { addVipRow(); } catch (e) {}
     return r;
   };
-  /* utilisés par handleAuth() dans index.html */
-  window.lk10GateCode = function () { var i = $('invite-input'), v = i && i.value ? i.value.trim() : ''; return v || stored(); };
-  window.lk10NeedInvite = function () { needInvite = true; syncInvite(); var i = $('invite-input'); if (i) i.focus(); };
+
+  /* Utilisés par handleAuth() dans index.html : le code VIP / invitation tapé est envoyé à l'inscription (champ vide = gratuit) */
+  window.lk10GateCode = function () { return vipCode(); };
+  window.lk10NeedInvite = function () { var i = $('vip-input'); if (i) { i.classList.add('bad'); i.focus(); } };
+
+  /* ---------- Compte existant : le code VIP tapé à la CONNEXION est activé juste après ---------- */
+  var oFin = window.finalizeAccess;
+  if (typeof oFin === 'function') window.finalizeAccess = function () {
+    var self = this, args = arguments, code = loginMode() ? vipCode() : '', token = '';
+    try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+    if (!code || !token) return oFin.apply(self, args);
+    var go = function () { try { oFin.apply(self, args); } catch (e) { console.error(e); } };
+    fetch(API_URL + '/api/vip/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json', authorization: token }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        if (d && d.success) {
+          try { isVipUser = true; if (currentUser) { currentUser.isVip = true; if (d.vipExpiresAt) currentUser.vipExpiresAt = d.vipExpiresAt; } } catch (e) {}
+          go(); alert('👑 ' + (d.message || 'VIP activé !'));
+        } else { go(); alert('⚠️ Connexion réussie, mais le code VIP n\'a pas été activé : ' + ((d && d.message) || 'code invalide') + '\nTu peux réessayer depuis la page VIP.'); }
+      })
+      .catch(function () { go(); });
+  };
+
+  /* ====================== 3. « DEMANDER UNE INVITATION » (refait) ====================== */
+  function openWait() {
+    var m = $('wl-modal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'wl-modal';
+      m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'wl-title');
+      m.innerHTML =
+        '<div class="wl-box" id="wl-box">' +
+          '<button class="wl-x" type="button" aria-label="Fermer">&times;</button>' +
+          '<div class="wl-form">' +
+            '<div class="wl-head"><div class="wl-ico"><i class="fas fa-ticket-alt"></i></div>' +
+              '<h2 id="wl-title">Demander une invitation</h2>' +
+              '<p>Chaque demande est lue à la main. Si elle est acceptée, tu reçois ton code d\'invitation personnel par e-mail.</p></div>' +
+            '<div class="wl-steps"><span><b>1</b> Tu remplis</span><span><b>2</b> On valide</span><span><b>3</b> Tu reçois ton code</span></div>' +
+            '<div class="wl-body">' +
+              '<div class="wl-f"><label for="wl-mail">Adresse e-mail <em>obligatoire</em></label><div class="wl-in"><i class="far fa-envelope"></i><input id="wl-mail" type="email" maxlength="120" autocomplete="email" placeholder="exemple@email.com"></div></div>' +
+              '<div class="wl-f"><label for="wl-user">Pseudo souhaité <em>facultatif</em></label><div class="wl-in"><i class="far fa-user"></i><input id="wl-user" maxlength="20" autocomplete="off" placeholder="Ton futur pseudo"></div></div>' +
+              '<div class="wl-f"><label for="wl-msg">Un petit mot <em id="wl-count">0 / 300</em></label><div class="wl-in ta"><i class="far fa-comment-dots"></i><textarea id="wl-msg" maxlength="300" placeholder="Comment as-tu connu le site ? Que regardes-tu en ce moment ?"></textarea></div></div>' +
+              '<button class="wl-go" type="button" id="wl-go"><i class="fas fa-paper-plane"></i> Envoyer ma demande</button>' +
+              '<div class="wl-msg" id="wl-res" role="status" aria-live="polite"></div>' +
+              '<div class="wl-note"><i class="fas fa-lock"></i>Ton e-mail sert uniquement à t\'envoyer ton code. Pense à regarder tes spams.</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="wl-done"><div class="wl-ok"><i class="fas fa-check"></i></div><h3>Demande envoyée !</h3>' +
+            '<p id="wl-done-txt">On revient vers toi par e-mail.</p>' +
+            '<p>Pas de panique si tu ne vois rien tout de suite : regarde aussi dans les <b>spams</b>.</p>' +
+            '<button class="wl-go" type="button" id="wl-close2">Fermer</button></div>' +
+        '</div>';
+      document.body.appendChild(m);
+      var close = function () { m.classList.remove('open'); };
+      m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.wl-x') || e.target.id === 'wl-close2') close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
+      $('wl-msg').addEventListener('input', function () { $('wl-count').textContent = this.value.length + ' / 300'; });
+      ['wl-mail', 'wl-user'].forEach(function (id) {
+        $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('wl-go').click(); } });
+        $(id).addEventListener('input', function () { this.classList.remove('err'); });
+      });
+      $('wl-go').onclick = send;
+    }
+    /* on récupère ce que la personne a déjà tapé dans le formulaire d'inscription */
+    try {
+      var em = $('email-input'), us = $('username-input');
+      if (em && em.value && !$('wl-mail').value) $('wl-mail').value = em.value.trim();
+      if (us && us.value && !loginMode() && !$('wl-user').value) $('wl-user').value = us.value.trim().slice(0, 20);
+    } catch (e) {}
+    $('wl-box').classList.remove('sent');
+    var b = $('wl-go'); b.disabled = false; b.innerHTML = '<i class="fas fa-paper-plane"></i> Envoyer ma demande';
+    $('wl-res').textContent = ''; $('wl-res').className = 'wl-msg';
+    m.classList.add('open');
+    setTimeout(function () { var i = $('wl-mail'); if (i) i.focus(); }, 60);
+  }
+
+  function send() {
+    var b = $('wl-go'), r = $('wl-res'), mailEl = $('wl-mail'), mail = mailEl.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) { mailEl.classList.add('err'); mailEl.focus(); r.className = 'wl-msg err'; r.textContent = 'Entre une adresse e-mail valide.'; return; }
+    b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Envoi…'; r.className = 'wl-msg'; r.textContent = '';
+    fetch(API_URL + '/api/waitlist/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, username: $('wl-user').value.trim(), message: $('wl-msg').value.trim() }) })
+      .then(function (x) { return x.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        if (d && d.success) {
+          var t = $('wl-done-txt'); t.innerHTML = 'Si elle est acceptée, ton code d\'invitation arrivera à <span class="wl-mailto"></span>.';
+          t.querySelector('.wl-mailto').textContent = mail;
+          $('wl-box').classList.add('sent');
+        } else {
+          r.className = 'wl-msg err'; r.textContent = (d && d.message) || 'Erreur, réessaie plus tard.';
+          b.disabled = false; b.innerHTML = '<i class="fas fa-paper-plane"></i> Envoyer ma demande';
+        }
+      })
+      .catch(function () {
+        r.className = 'wl-msg err'; r.textContent = 'Serveur indisponible, réessaie dans un instant.';
+        b.disabled = false; b.innerHTML = '<i class="fas fa-paper-plane"></i> Envoyer ma demande';
+      });
+  }
+  window.lk10OpenInvite = openWait;
+
+  /* Inscription -> Connexion : on vide la case (la clé vient d'être utilisée à l'inscription, inutile de la rejouer à la connexion) */
+  var oTg = window.toggleAuthMode;
+  if (typeof oTg === 'function') window.toggleAuthMode = function () {
+    var wasSignup = !loginMode();
+    var r = oTg.apply(this, arguments);
+    if (wasSignup) { var i = $('vip-input'); if (i) { i.value = ''; i.classList.remove('ok', 'bad'); } }
+    return r;
+  };
+
+  /* ====================== DÉMARRAGE ====================== */
+  skipGate();
+  /* sécurité : si un autre script a recréé l'écran « code d'accès », on repasse sur la connexion */
+  window.addEventListener('load', function () { setTimeout(skipGate, 0); });
 })();

@@ -3287,10 +3287,10 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
                     }
                     finalizeAccess();
                 } else {
-                    alert("✅ Compte créé avec succès ! Connecte-toi maintenant.");
+                    alert(data.vip ? ("✅ Compte créé ! 👑 VIP activé pour " + data.vip + " jours. Connecte-toi maintenant.") : data.vipFailed ? "✅ Compte créé (gratuit) : ta clé VIP n'a pas pu être activée, tu peux la réessayer depuis la page VIP. Connecte-toi maintenant." : "✅ Compte créé avec succès ! Connecte-toi maintenant.");
                     toggleAuthMode();
                 }
-            } else { alert("❌ " + data.message); if (data.needInvite && window.lk10NeedInvite) window.lk10NeedInvite(); }
+            } else { alert("❌ " + data.message); if ((data.needInvite || data.badCode) && window.lk10NeedInvite) window.lk10NeedInvite(); }
         } catch (e) { alert("❌ Erreur serveur"); }
     }
 
@@ -6704,6 +6704,7 @@ function buildNetflixHome() {
     <script src="lk10-live.js"></script>
     <script src="lk10-waitlist.js"></script>
     <script src="lk10-vip-admin.js"></script>
+    <script src="lk10-nav.js"></script>
 
 </body>
 </html>
