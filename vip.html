@@ -143,8 +143,7 @@
     API_URL: 'https://backend-cin-lk10.onrender.com',
     TOKEN_KEY: 'monBadgeCineLK10',
     HOME: 'index.html',
-    DISCORD_URL: 'https://discord.gg/VOTRE_INVITATION',      // lien d'invitation de ton Discord (laisse '' pour masquer le bouton)
-    TELEGRAM_URL: 'https://t.me/VOTRE_PSEUDO',               // ton Telegram (laisse '' pour masquer)
+    DISCORD_URL: 'https://discord.gg/HEjksna8kA',            // lien d'invitation de ton Discord (laisse '' pour masquer le bouton)
     CONTACT_EMAIL: 'cinelk10@gmail.com',                     // ton email (laisse '' pour masquer)
     FALLBACK_PLANS: [
       { id: 'monthly', label: 'Mensuel', days: 30, amount: 5, currency: 'eur' },
@@ -231,7 +230,6 @@
     var text = 'Bonjour, je veux la formule VIP ' + p.label + ' (' + p.days + ' jours). Mon pseudo : ' + who + '. Carte cadeau : ';
     function link(label, href, cls, ext) { var a = el('a', 'btn ' + cls, label); a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } host.appendChild(a); }
     if (configured(CONFIG.DISCORD_URL)) link('Discord', CONFIG.DISCORD_URL, 'ghost', true);
-    if (configured(CONFIG.TELEGRAM_URL)) link('Telegram', CONFIG.TELEGRAM_URL, 'ghost', true);
     if (CONFIG.CONTACT_EMAIL) link('✉️ Email', 'mailto:' + CONFIG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('Demande VIP Ciné LK10 — ' + p.label) + '&body=' + encodeURIComponent(text), 'gold', false);
     var cp = el('button', 'btn ghost', '📋 Copier mon message'); cp.type = 'button';
     cp.onclick = function () {
