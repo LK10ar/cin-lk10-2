@@ -64,7 +64,7 @@
     var nw = el('div', 'vipk-new'); nw.id = 'vipk-new'; box.appendChild(nw);
 
     var tabs = el('div', 'vipk-tabs');
-    [['', 'Toutes'], ['available', 'Disponibles'], ['used', 'Utilisées']].forEach(function (o) {
+    [['', 'Toutes'], ['available', 'Disponibles'], ['used', 'Utilisées'], ['pay', 'Paiements crypto']].forEach(function (o) {
       var b = el('button', o[0] === state.status ? 'on' : '', o[1]); b.dataset.s = o[0]; tabs.appendChild(b);
     });
     box.appendChild(tabs);
@@ -101,8 +101,28 @@
     };
   }
 
+  var PAY = { completed: ['a', 'Payé · activé'], pending: ['u', 'En attente'], processing: ['u', 'En cours'], failed: ['u', 'Échoué'], expired: ['u', 'Expiré'], refunded: ['u', 'Remboursé'] };
+  function loadPay() {
+    var list = $('vipk-list'); if (!list) return;
+    api('/api/admin/vip/payments').then(function (d) {
+      list.textContent = ''; $('vipk-pg').textContent = ''; $('vipk-prev').disabled = $('vipk-next').disabled = true;
+      if (!d.success) return msg(d.message || 'Erreur', true);
+      var ok = d.payments.filter(function (p) { return p.status === 'completed'; }).length;
+      msg(d.payments.length + ' paiement(s) · ' + ok + ' confirmé(s)');
+      if (!d.payments.length) list.appendChild(el('div', '', 'Aucun paiement crypto pour le moment.')).style.color = '#888';
+      d.payments.forEach(function (p) {
+        var it = el('div', 'vipk-item'), left = el('div'), top = el('div'), st = PAY[p.status] || ['u', p.status];
+        top.appendChild(el('b', '', p.user ? p.user.username : '(compte supprimé)')); top.appendChild(document.createTextNode(' '));
+        top.appendChild(el('span', 'vipk-tag ' + st[0], st[1])); left.appendChild(top);
+        left.appendChild(el('small', '', (p.gift ? '🎁 CADEAU · ' : '') + p.plan + ' · ' + p.amount + ' ' + String(p.currency).toUpperCase() + ' · ' + p.days + ' j · ' + fmt(p.createdAt) + (p.providerStatus ? ' · NOWPayments : ' + p.providerStatus : '') + (p.user && p.user.email ? ' · ' + p.user.email : '')));
+        it.appendChild(left); list.appendChild(it);
+      });
+    }).catch(function () { msg('Serveur injoignable.', true); });
+  }
+
   function load() {
     var list = $('vipk-list'); if (!list) return;
+    if (state.status === 'pay') return loadPay();
     api('/api/admin/keys?limit=20&page=' + state.page + (state.status ? '&status=' + state.status : '')).then(function (d) {
       list.textContent = '';
       if (!d.success) return msg(d.message || 'Erreur', true);
