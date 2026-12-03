@@ -199,8 +199,21 @@
         h += '<div class="lk-card"><div class="lk-vipbig"><div class="ic off"><i class="fas fa-crown"></i></div><div><b>Compte gratuit</b><span>Tu as reçu une clé cadeau ou acheté un VIP ? Active-la ici.</span></div></div><div id="lk-keyform" style="margin-top:6px"></div></div>';
       }
       h += '<div class="lk-card"><b style="color:#fff">Pas encore de clé ?</b><div class="lk-note">Mensuel, annuel et formule Duo (2 profils), paiement crypto ou carte cadeau.</div><div style="margin-top:12px"><a class="lk-btn gold" href="vip.html" target="_blank" rel="noopener"><i class="fas fa-crown"></i> Voir les offres VIP</a></div></div>';
-      d.innerHTML = h; keyForm();
+      var A = window.LK10Adblock;
+      if (A && A.available()) h = abCard(A) + h;
+      d.innerHTML = h; keyForm(); abBind();
     });
+  }
+  /* ---------- Bloqueur de pub (VIP) : même interrupteur que dans « Sources » et sous la vidéo ---------- */
+  function abCard(A) {
+    var on = A.isOn();
+    return '<div class="lk-card"><div class="lk-vipbig"><div class="ic' + (on ? '' : ' off') + '" id="lk-ab-ic"><i class="fas fa-shield-alt"></i></div><div><b>Bloqueur de pub</b><span>Empêche les lecteurs d\'ouvrir des pubs ou de rediriger la page.</span></div></div>' +
+      '<div style="margin-top:12px"><button type="button" class="lk-btn' + (on ? ' gold' : '') + '" id="lk-ab"><i class="fas fa-power-off"></i> <span>' + (on ? 'Activé — cliquer pour désactiver' : 'Désactivé — cliquer pour activer') + '</span></button></div>' +
+      '<div class="lk-note">Si un lecteur refuse de démarrer, désactive-le puis change de lecteur.</div></div>';
+  }
+  function abBind() {
+    var b = $('lk-ab'); if (!b) return;
+    b.onclick = function () { window.LK10Adblock.toggle(); var p = sub('vip'); if (p && p.classList.contains('on')) renderVip(); };
   }
   function keyForm() {
     var f = $('lk-keyform'); if (!f) return;
