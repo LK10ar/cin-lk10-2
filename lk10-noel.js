@@ -199,7 +199,7 @@
     c.onclick = function () { openP(m.id); };
     var nb = ''; try { nb = getNewBadgeType(m) ? '<div class="badge-card-new" data-newtype="' + getNewBadgeType(m) + '"><i class="fas fa-bolt"></i> NOUVEAU</div>' : ''; } catch (e) {}
     c.innerHTML = '<div class="badge-card" style="pointer-events:none">' + String(m.type || '').toUpperCase() + '</div>' + nb +
-      '<div class="netflix-poster" style="background-image:url(\'' + String(m.poster || '').replace(/'/g, '%27') + '\')"></div>';
+      '<div class="netflix-poster" style="background-image:url(\'' + String(m.poster || '').replace(/'/g, '%27').replace(/"/g, '%22').replace(/[<>]/g, '') + '\')"></div>';
     var n = c.querySelector('.badge-card-new');
     if (n) n.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try { hide(); goToNewPage(n.dataset.newtype); } catch (x) {} });
     try { attachNetflixHover(c, m, '.netflix-poster'); } catch (e) {}
