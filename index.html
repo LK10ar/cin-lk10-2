@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -13,7 +14,7 @@
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous" defer></script>
 
   
 
@@ -1507,6 +1508,7 @@ function finishCover() {
 <script>/* retour depuis vip.html / changement de profil : on saute l'écran de chargement */
 (function(){try{var q=new URLSearchParams(location.search),skip=q.get('from')==='vip'||sessionStorage.getItem('lk10_skipcover')==='1'||/vip\.html/.test(document.referrer);sessionStorage.removeItem('lk10_skipcover');if(!skip)return;var c=document.getElementById('cover-page');if(!c)return;var v=document.getElementById('cover-video');if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(e){}v.remove();}c.style.transition='none';c.classList.add('is-loading');setTimeout(function(){try{finishCover();}catch(e){c.style.display='none';}},0);if(q.get('from'))history.replaceState(null,'',location.pathname);}catch(e){}})();
 </script>
+<script src="lk10-resume.js"></script>
 <script src="lk10-profiles.js"></script>
 <script src="lk10-cover-tv.js"></script>
     <div id="discord-overlay">
@@ -3120,13 +3122,7 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
     if(searchInput) {
         // Live Search : Cherche dès qu'on tape une lettre
         searchInput.addEventListener('input', function(e) {
-            // Ton code secret admin
-            if (e.target.value === atob('YWRtaW4xMjM=')) { 
-                toggleAdminAuth(true); 
-                e.target.value = ''; 
-                return;
-            }
-            
+            // (ancien code secret admin supprimé : les droits admin viennent uniquement du serveur)
             // On attend 0.4s après la dernière frappe pour lancer la recherche
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => {
@@ -3400,10 +3396,10 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
         list.innerHTML = notificationsCache.map(n => {
             const dateStr = n.date ? new Date(n.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
             return `
-            <div class="notif-item ${n.read ? '' : 'unread'}" onclick="handleNotificationClick('${n.linkedMovieId || ''}')">
+            <div class="notif-item ${n.read ? '' : 'unread'}" onclick="handleNotificationClick('${String(n.linkedMovieId || '').replace(/[^\w\-.:]/g, '')}')">
                 <i class="fas fa-star notif-icon"></i>
                 <div>
-                    <div class="notif-item-text">${n.message}</div>
+                    <div class="notif-item-text">${escH(n.message)}</div>
                     <div class="notif-item-date">${dateStr}</div>
                 </div>
             </div>`;
@@ -3496,7 +3492,7 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
             return `
             <div class="user-list-item" style="border-left: 3px solid var(--primary); padding-left: 8px; margin-bottom: 10px; display:block;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-                    <span style="color:white; font-weight:bold; cursor:pointer;" onclick="handleAdminCommentMovieClick('${c.movieId}')"><i class="fas fa-film" style="font-size:10px; margin-right:5px;"></i>${c.movieTitle || 'Titre inconnu'}</span>
+                    <span style="color:white; font-weight:bold; cursor:pointer;" onclick="handleAdminCommentMovieClick('${String(c.movieId || '').replace(/[^\w\-.:]/g, '')}')"><i class="fas fa-film" style="font-size:10px; margin-right:5px;"></i>${escH(c.movieTitle || 'Titre inconnu')}</span>
                     <button onclick="deleteAdminComment('${c._id}')" title="Supprimer cet avis" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:13px;"><i class="fas fa-trash"></i></button>
                 </div>
                 <div style="color:#aaa; font-size:11px; margin-top:2px;"><i class="fas fa-user"></i> ${escH(c.username)} <span style="color:#555;"> · ${dateStr}</span></div>
@@ -3644,13 +3640,13 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
                     <button class="card-action-btn card-fav-btn ${isFav ? 'active' : ''}" onclick="event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); toggleFavorite('${m.id}', event)" title="Favoris"><i class="fas fa-heart"></i></button>
                     <button class="card-action-btn card-wl-btn ${isWl ? 'active' : ''}" onclick="event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); toggleWatchlater('${m.id}', event)" title="À Voir"><i class="fas fa-clock"></i></button>
                 </div>
-                <div class="poster" style="background-image: url('${m.poster}')">
+                <div class="poster" style="background-image: url('${escH(m.poster)}')">
                     <span class="badge b-hd">HD</span>
                     <span class="badge b-type" data-cattype="${m.type}" data-isanime="${isAnimeMovie(m)}" title="Voir tous les ${m.type === 'film' ? 'films' : 'séries'}">${m.type.toUpperCase()}</span>
                     ${getNewBadgeType(m) ? `<span class="badge b-new" data-newtype="${getNewBadgeType(m)}" title="Voir toutes les nouveautés"><i class="fas fa-bolt"></i> NOUVEAU</span>` : ''}
                     <div class="grid-rating">${m.rating || "-"}</div>
                 </div>
-                <div class="movie-info"><div class="movie-title">${m.title}</div></div>
+                <div class="movie-info"><div class="movie-title">${escH(m.title)}</div></div>
             `;
             const newBadgeEl = div.querySelector('.b-new');
             if (newBadgeEl) newBadgeEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); goToNewPage(newBadgeEl.dataset.newtype); });
@@ -3804,13 +3800,13 @@ async function loadSecureMovies() {
                     <button class="card-action-btn card-fav-btn ${isFav ? 'active' : ''}" onclick="event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); toggleFavorite('${m.id}', event)" title="Favoris"><i class="fas fa-heart"></i></button>
                     <button class="card-action-btn card-wl-btn ${isWl ? 'active' : ''}" onclick="event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); toggleWatchlater('${m.id}', event)" title="À Voir"><i class="fas fa-clock"></i></button>
                 </div>
-                <div class="poster" style="background-image: url('${m.poster}')">
+                <div class="poster" style="background-image: url('${escH(m.poster)}')">
                     <span class="badge b-hd">HD</span>
                     <span class="badge b-type" data-cattype="${m.type}" data-isanime="${isAnimeMovie(m)}" title="Voir tous les ${m.type === 'film' ? 'films' : 'séries'}">${m.type.toUpperCase()}</span>
                     ${getNewBadgeType(m) ? `<span class="badge b-new" data-newtype="${getNewBadgeType(m)}" title="Voir toutes les nouveautés"><i class="fas fa-bolt"></i> NOUVEAU</span>` : ''}
                     <div class="grid-rating">${m.rating || "-"}</div>
                 </div>
-                <div class="movie-info"><div class="movie-title">${m.title}</div></div>
+                <div class="movie-info"><div class="movie-title">${escH(m.title)}</div></div>
             `;
             const newBadgeEl = div.querySelector('.b-new');
             if (newBadgeEl) newBadgeEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); goToNewPage(newBadgeEl.dataset.newtype); });
@@ -4182,7 +4178,7 @@ function showCatalogue() {
         document.body.classList.add('no-scroll'); 
         const m = moviesDB.find(x => x.id === id); if(!m) return;
         currentMovie = m; currentEpisodeIndex = (typeof resumeEpisodeIndex === 'number') ? resumeEpisodeIndex : ((window.LK10 && LK10.resumeEp) ? LK10.resumeEp(m) : 0); 
-        document.getElementById('dp-img').style.backgroundImage = `url('${m.poster}')`;
+        document.getElementById('dp-img').style.backgroundImage = `url('${escH(m.poster)}')`;
         document.getElementById('dp-title').innerText = m.title; 
         document.getElementById('dp-year').innerText = " - " + m.year;
         
@@ -4580,7 +4576,7 @@ function highlightActiveEpisode() {
         const aG = document.getElementById('actor-grid'); aG.innerHTML = '';
         moviesDB.filter(m => m.cast?.toLowerCase().includes(n.toLowerCase()) || m.dir?.toLowerCase().includes(n.toLowerCase())).forEach(m => {
             const div = document.createElement('div'); div.className = 'movie-card'; div.style.display = 'block'; div.onclick = () => { closeActor(); openP(m.id); };
-            div.innerHTML = `<div class="poster" style="height:180px; background-image: url('${m.poster}')"></div><div class="movie-info"><div class="movie-title" style="font-size:11px;">${m.title}</div></div>`;
+            div.innerHTML = `<div class="poster" style="height:180px; background-image: url('${escH(m.poster)}')"></div><div class="movie-info"><div class="movie-title" style="font-size:11px;">${escH(m.title)}</div></div>`;
             aG.appendChild(div);
         });
     } 
@@ -4878,9 +4874,9 @@ async function saveMovie() {
                 
                 let badgeHTML = '';
                 if(alreadyExists) badgeHTML = '<div class="wish-status-badge ajoute" style="background:rgba(46, 204, 113, 0.9); border:none; top:auto; bottom:10px; right: 10px; left: 10px; text-align:center;">Déjà Dispo !</div>';
-                else if(alreadyRequested) badgeHTML = `<div class="wish-status-badge attente" style="background:rgba(243, 156, 18, 0.9); border:none; top:auto; bottom:10px; right: 10px; left: 10px; text-align:center;">${alreadyRequested.status} !</div>`;
+                else if(alreadyRequested) badgeHTML = `<div class="wish-status-badge attente" style="background:rgba(243, 156, 18, 0.9); border:none; top:auto; bottom:10px; right: 10px; left: 10px; text-align:center;">${escH(alreadyRequested.status)} !</div>`;
 
-                div.innerHTML = `<div class="wish-poster" style="background-image: url('${posterUrl}')">${badgeHTML}</div><div style="font-size:11px; margin-top:5px; color:white; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${title} (${year})</div>`;
+                div.innerHTML = `<div class="wish-poster" style="background-image: url('${escH(posterUrl)}')">${badgeHTML}</div><div style="font-size:11px; margin-top:5px; color:white; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escH(title)} (${escH(year)})</div>`;
                 
                 if(alreadyExists) { div.onclick = () => { closeWbModals(); document.getElementById('wishboard-page').style.display = 'none'; document.querySelector('.main-container').style.display = 'flex'; openP(alreadyExists.id); }; } 
                 else if(alreadyRequested) { div.onclick = () => { closeWbModals(); openWishDetails(alreadyRequested._id); }; } 
@@ -4966,7 +4962,7 @@ async function saveMovie() {
                 openWishDetails(w._id);
             };
             
-            div.innerHTML = `<div class="wish-poster" style="background-image: url('${escH(w.posterUrl)}')"><div class="wish-status-badge ${statusClass}">${escH(w.status)}</div><div class="wish-votes" style="${isVoted ? 'background:#e6c800;' : ''}"><i class="fas fa-chevron-up"></i> ${w.votes}</div></div><div style="font-size:12px; margin-top:8px; color:white; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${w.title}</div><div style="font-size:10px; color:#888; text-transform:uppercase;">${w.type === 'movie' ? 'Film' : (w.type === 'tv' ? 'Série' : 'Anime')}</div>`;
+            div.innerHTML = `<div class="wish-poster" style="background-image: url('${escH(w.posterUrl)}')"><div class="wish-status-badge ${statusClass}">${escH(w.status)}</div><div class="wish-votes" style="${isVoted ? 'background:#e6c800;' : ''}"><i class="fas fa-chevron-up"></i> ${w.votes}</div></div><div style="font-size:12px; margin-top:8px; color:white; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escH(w.title)}</div><div style="font-size:10px; color:#888; text-transform:uppercase;">${w.type === 'movie' ? 'Film' : (w.type === 'tv' ? 'Série' : 'Anime')}</div>`;
             grid.appendChild(div);
         });
     }
@@ -5165,7 +5161,7 @@ async function saveMovie() {
             const canDelete = typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked;
             return `
             <div class="comment-item">
-                <img src="${avatar}" class="comment-avatar" alt="">
+                <img src="${escH(avatar)}" class="comment-avatar" alt="">
                 <div class="comment-body">
                     <div class="comment-header-row">
                         <div>
@@ -5476,7 +5472,7 @@ async function saveMovie() {
                 <span style="color: white; font-weight:bold;"><i class="fas fa-film"></i> ${escH(w.title)} <span style="color:var(--primary); font-size:11px;">(${w.votes} votes)</span></span>
                 <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-top: 4px;">
                     <span style="color: #888; font-size: 10px;"><i class="fas fa-user"></i> ${escH(w.requestedBy || "Inconnu")}</span>
-                    <span style="color: ${statusColor}; font-size: 9px; font-weight: bold; border: 1px solid ${statusColor}; padding: 2px 6px; border-radius: 3px; text-transform: uppercase;">${w.status}</span>
+                    <span style="color: ${statusColor}; font-size: 9px; font-weight: bold; border: 1px solid ${statusColor}; padding: 2px 6px; border-radius: 3px; text-transform: uppercase;">${escH(w.status)}</span>
                 </div>
             </div>`;
         }).join('');
@@ -5890,7 +5886,7 @@ async function saveMovie() {
                 div.onclick = () => openP(m.id);
                 
                 div.innerHTML = `
-                    <div class="pro-sg-poster" style="background-image: url('${m.poster}')">
+                    <div class="pro-sg-poster" style="background-image: url('${escH(m.poster)}')">
                         <div class="pro-sg-badge"><i class="fas fa-star"></i> ${m.rating || "N/A"}</div>
                         <div class="pro-sg-actions">
                             <button class="card-action-btn card-fav-btn ${isMovieFav ? 'active' : ''}" onclick="event.preventDefault(); event.stopPropagation(); toggleFavorite('${m.id}', event)" title="Favoris"><i class="fas fa-heart"></i></button>
@@ -5898,7 +5894,7 @@ async function saveMovie() {
                         </div>
                     </div>
                     <div class="pro-sg-info">
-                        <h4 class="pro-sg-title">${m.title}</h4>
+                        <h4 class="pro-sg-title">${escH(m.title)}</h4>
                         <div class="pro-sg-year"><i class="far fa-calendar-alt"></i> ${m.year || "Inconnu"}</div>
                         <div class="pro-sg-desc">${m.desc || "Aucun résumé disponible."}</div>
                     </div>`;
@@ -6166,7 +6162,7 @@ function buildNetflixHome() {
                         <span class="hero-type">${m.type === 'serie' ? 'SÉRIE' : 'FILM'}</span>
                         <span class="hero-rating"><i class="fas fa-star"></i> ${m.rating || "N/A"}</span>
                     </div>
-                    <h1 class="hero-title">${m.title}</h1>
+                    <h1 class="hero-title">${escH(m.title)}</h1>
                     <p class="hero-desc">${m.desc}</p>
                     <div class="hero-genres">${genres.join(' • ')}</div>
                     <div class="hero-buttons">
@@ -6347,7 +6343,7 @@ function buildNetflixHome() {
             card.innerHTML = `
                 <div class="badge-card" data-cattype="${movie.type}" data-isanime="${isAnimeMovie(movie)}" title="Voir tous les ${movie.type === 'film' ? 'films' : 'séries'}">${movie.type.toUpperCase()}</div>
                 <i class="fas fa-play continue-watching-play-overlay"></i>
-                <div class="netflix-poster" style="background-image: url('${movie.poster}')"></div>
+                <div class="netflix-poster" style="background-image: url('${escH(movie.poster)}')"></div>
                 ${(labelText || _tm) ? `<div class="continue-watching-ep-label">${labelText}${_tm ? (labelText ? ' · ' : '') + _tm : ''}</div>` : ''}
                 ${progressHTML}
             `;
@@ -6367,7 +6363,7 @@ function buildNetflixHome() {
             card.innerHTML = `
                 <div class="badge-card" data-cattype="${m.type}" data-isanime="${isAnimeMovie(m)}" title="Voir tous les ${m.type === 'film' ? 'films' : 'séries'}">${m.type.toUpperCase()}</div>
                 ${getNewBadgeType(m) ? `<div class="badge-card-new" data-newtype="${getNewBadgeType(m)}" title="Voir toutes les nouveautés"><i class="fas fa-bolt"></i> NOUVEAU</div>` : ''}
-                <div class="netflix-poster" style="background-image: url('${m.poster}')"></div>
+                <div class="netflix-poster" style="background-image: url('${escH(m.poster)}')"></div>
             `;
             const newBadgeEl = card.querySelector('.badge-card-new');
             if (newBadgeEl) newBadgeEl.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); goToNewPage(newBadgeEl.dataset.newtype); });
@@ -6407,7 +6403,7 @@ function buildNetflixHome() {
                 <div class="top-10-poster-wrap">
                     <div class="badge-card" data-cattype="${m.type}" data-isanime="${isAnimeMovie(m)}" title="Voir tous les ${m.type === 'film' ? 'films' : 'séries'}">${m.type.toUpperCase()}</div>
                     ${getNewBadgeType(m) ? `<div class="badge-card-new" data-newtype="${getNewBadgeType(m)}" title="Voir toutes les nouveautés"><i class="fas fa-bolt"></i> NOUVEAU</div>` : ''}
-                    <div class="top-10-poster" style="background-image: url('${m.poster}')"></div>
+                    <div class="top-10-poster" style="background-image: url('${escH(m.poster)}')"></div>
                 </div>
             `;
             const newBadgeEl = card.querySelector('.badge-card-new');
@@ -6545,7 +6541,7 @@ function buildNetflixHome() {
             return `
             <div class="saga-search-item" onclick="selectLinkExisting('${m.id}')">
                 <img src="${m.poster || ''}" alt="">
-                <span>${m.title} <small style="color:#888;">(${m.type === 'serie' ? 'Série' : 'Film'} - ${m.year || '?'})</small></span>
+                <span>${escH(m.title)} <small style="color:#888;">(${m.type === 'serie' ? 'Série' : 'Film'} - ${m.year || '?'})</small></span>
             </div>
             `;
         }).join('');
@@ -6599,7 +6595,7 @@ function buildNetflixHome() {
         linkedExistingId = id;
         const sel = document.getElementById('link-existing-selected');
         if (sel) {
-            sel.innerHTML = `<div class="saga-chip"><img src="${m.poster || ''}" alt=""><span>Lié à : ${m.title}</span><i class="fas fa-times" onclick="clearLinkExisting()"></i></div>`;
+            sel.innerHTML = `<div class="saga-chip"><img src="${m.poster || ''}" alt=""><span>Lié à : ${escH(m.title)}</span><i class="fas fa-times" onclick="clearLinkExisting()"></i></div>`;
         }
 
         document.getElementById('link-existing-search').value = '';
@@ -6639,7 +6635,7 @@ function buildNetflixHome() {
             return `
             <div class="saga-search-item" onclick="addMovieToSaga('${m.id}')">
                 <img src="${m.poster || ''}" alt="">
-                <span>${m.title}</span>
+                <span>${escH(m.title)}</span>
             </div>
             `;
         }).join('');
@@ -6669,7 +6665,7 @@ function buildNetflixHome() {
             return `
                 <div class="saga-chip">
                     <img src="${m.poster}" alt="">
-                    <span>${m.title}</span>
+                    <span>${escH(m.title)}</span>
                     <i class="fas fa-times" onclick="removeMovieFromSaga('${m.id}')"></i>
                 </div>
             `;
@@ -6700,8 +6696,8 @@ function buildNetflixHome() {
     <script src="lk10-perf.js"></script>
     <script src="lk10-tv-fix.js"></script>
     <script src="lk10-halloween.js?v=3"></script>
-    <script src="lk10-cinema.js?v=20"></script>
-    <script src="lk10-adgate.js"></script>
+    <script src="lk10-cinema.js?v=21"></script>
+    <script src="lk10-adgate.js?v=5"></script>
     <script src="lk10-noel.js?v=4"></script>
     <script src="lk10-deco-noel.js?v=6"></script>
     <script src="lk10-deco.js?v=4"></script>
