@@ -103,9 +103,25 @@
       });
     }
     var h = $('lk10-vip-hint'); if (h) h.innerHTML = hintHtml();
+    applyKnown(row);
     var lb = row.querySelector('label'), inp = $('vip-input');
     if (lb) lb.innerHTML = loginMode() ? 'Code VIP <em>(facultatif)</em>' : 'Clé d\'invitation / clé VIP <em>(obligatoire)</em>';
     if (inp) inp.placeholder = loginMode() ? 'VIP-XXXX-XXXX-XXXX' : 'LK10-XXXXX-XXXXX ou VIP-XXXX-XXXX-XXXX';
+  }
+  /* Compte déjà VIP sur cet appareil : plus besoin de clé à la connexion (le VIP est lié au compte, pas à l'appareil) */
+  var vipKnown = function () { try { return localStorage.getItem('lk10_vip_known') === '1'; } catch (e) { return false; } };
+  var revealed = false;
+  function applyKnown(row) {
+    var hide = loginMode() && vipKnown() && !revealed;
+    row.style.display = hide ? 'none' : '';
+    var lk = $('lk10-vip-reveal');
+    if (!lk) {
+      lk = document.createElement('div'); lk.id = 'lk10-vip-reveal'; lk.className = 'lk10-vip-hint';
+      lk.innerHTML = '<i class="fas fa-crown" style="color:#c9a227"></i> Ton VIP est lié à ton compte : rien à saisir. <a>J\'ai une nouvelle clé</a>';
+      lk.querySelector('a').onclick = function () { revealed = true; applyKnown(row); var i = $('vip-input'); if (i) i.focus(); };
+      row.before(lk);
+    }
+    lk.style.display = hide ? '' : 'none';
   }
   function vipCode() { var i = $('vip-input'); return i && i.value ? i.value.trim() : ''; }
 
@@ -130,13 +146,16 @@
   var oFin = window.finalizeAccess;
   if (typeof oFin === 'function') window.finalizeAccess = function () {
     var self = this, args = arguments, code = loginMode() ? vipCode() : '', token = '';
+    try { localStorage.setItem('lk10_vip_known', (currentUser && currentUser.isVip) ? '1' : ''); } catch (e) {}
     try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
     if (!code || !token) return oFin.apply(self, args);
     var go = function () { try { oFin.apply(self, args); } catch (e) { console.error(e); } };
     fetch(API_URL + '/api/vip/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json', authorization: token }, body: JSON.stringify({ code: code }) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (d) {
+        if (d && d.success && d.already) { go(); try { localStorage.setItem('lk10_vip_known', '1'); } catch (e) {} try { if (window.showToast) window.showToast('Ton VIP illimité (Duo compris) est déjà actif, ta clé n\'a pas été utilisée.', 'fa-crown', '#ffd75e'); } catch (e) {} return; }
         if (d && d.success) {
+          try { localStorage.setItem('lk10_vip_known', '1'); } catch (e) {}
           try { isVipUser = true; if (currentUser) { currentUser.isVip = true; if (d.vipExpiresAt) currentUser.vipExpiresAt = d.vipExpiresAt; } } catch (e) {}
           go(); alert('👑 ' + (d.message || 'VIP activé !'));
         } else { go(); alert('⚠️ Connexion réussie, mais le code VIP n\'a pas été activé : ' + ((d && d.message) || 'code invalide') + '\nTu peux réessayer depuis la page VIP.'); }
