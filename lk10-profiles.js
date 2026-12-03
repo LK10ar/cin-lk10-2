@@ -298,9 +298,17 @@
     }
     paint(L || { max: 1, profiles: [{ id: 'main', name: (cu() && (cu().profileName || cu().username)) || 'Moi', pic: (cu() && cu().profilePic) || '', main: true, locked: false }] });
     var r = anchor.getBoundingClientRect(); m.classList.add('open');
-    m.style.top = Math.round(r.bottom + 10) + 'px'; m.style.right = Math.max(10, Math.round(innerWidth - r.right - 6)) + 'px'; m.style.left = 'auto';
+    /* le menu reste TOUJOURS entièrement dans l'écran (sur petit téléphone l'avatar n'est pas au bord droit : avant, la moitié du menu sortait à gauche) */
+    function place() {
+      var a = anchor.getBoundingClientRect(), mw = m.offsetWidth, top = Math.round(a.bottom + 10);
+      var right = Math.max(10, Math.round(innerWidth - a.right - 6));
+      if (innerWidth - right - mw < 10) right = Math.max(10, innerWidth - mw - 10);
+      m.style.top = top + 'px'; m.style.right = right + 'px'; m.style.left = 'auto';
+      m.style.maxHeight = Math.max(160, innerHeight - top - 10) + 'px'; m.style.overflowY = 'auto';
+    }
+    place();
     var f = m.querySelector('.pf-mi.cur') || m.querySelector('.pf-mi'); if (f) f.focus();
-    fetchList().then(function (d) { if (d && m.classList.contains('open')) paint(d); });
+    fetchList().then(function (d) { if (d && m.classList.contains('open')) { paint(d); place(); } });
   }
   document.addEventListener('click', function (e) {
     var nav = e.target.closest && e.target.closest('#user-profile-nav');
