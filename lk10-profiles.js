@@ -188,6 +188,8 @@
     box.appendChild(pk.el); box.appendChild(h('span', 'pf-lab', 'Nom du profil')); box.appendChild(nameIn);
     var msg = h('div', 'pf-msg'); box.appendChild(msg);
     var go = h('button', 'pf-btn gold', 'Continuer'); go.type = 'button'; go.style.width = '100%'; go.style.marginTop = '14px'; box.appendChild(go);
+    var skip = h('button', 'pf-btn', 'Passer pour le moment'); skip.type = 'button'; skip.style.width = '100%'; skip.style.marginTop = '8px'; box.appendChild(skip);
+    skip.onclick = function () { if (d.max >= 2 && !sessionStorage.getItem(OKKEY)) showPick(d); else { markOk(); closeGate(); } };
     inn.appendChild(box); g.classList.add('open');
     go.onclick = function () {
       var name = nameIn.value.trim(); if (!name) { msg.className = 'pf-msg err'; msg.textContent = 'Donne un nom à ton profil.'; return; }
@@ -195,7 +197,7 @@
       var body = { name: name }, pic = pk.get(); if (pic) body.pic = pic;
       api('/api/profiles/main/update', 'POST', body).then(function (r) {
         go.disabled = false;
-        if (!r.success) { msg.className = 'pf-msg err'; msg.textContent = r.message || 'Erreur.'; return; }
+        if (!r.success) { msg.className = 'pf-msg err'; msg.textContent = (r.message || 'Erreur') + ' — tu peux cliquer sur « Passer pour le moment ».'; return; }
         L = r; if (cu()) { cu().profileName = name; if (pic) { cu().profilePic = pic; var na = $('nav-avatar'); if (na) na.src = pic; } }
         if (r.max >= 2 && !sessionStorage.getItem(OKKEY)) showPick(r); else { markOk(); closeGate(); }
       });
@@ -233,7 +235,7 @@
       if (!d) return;
       var cur = curP();
       if (cur !== 'main' && !d.profiles.some(function (p) { return p.id === cur && !p.locked; })) { sset(PKEY, 'main'); if (activeId() !== 'main') { loadingScreen(); location.reload(); return; } }
-      var needSetup = !d.setup && (d.max >= 2 || ageDays() < 2);
+      var needSetup = !d.setup && ageDays() < 1;   // seulement les comptes tout neufs : les anciens ont déjà leur profil (pseudo + photo)
       var needPick = d.max >= 2 && !sessionStorage.getItem(OKKEY);
       if (needSetup) showSetup(d); else if (needPick) showPick(d); else markOk();
     });
