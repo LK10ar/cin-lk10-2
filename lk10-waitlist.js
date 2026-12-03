@@ -22,7 +22,7 @@
     '#lk10-vip-row label{display:flex;align-items:center;gap:8px}' +
     '#lk10-vip-row label em{font-style:normal;font-weight:normal;letter-spacing:0;text-transform:none;color:#666;font-size:11px}' +
     '#lk10-vip-row .lk10-in>i:first-child{color:#c9a227}' +
-    '#vip-input{text-transform:uppercase;letter-spacing:1.5px;font-family:"Courier New",monospace;font-weight:bold}' +
+    '#vip-input{letter-spacing:1.5px;font-family:system-ui,Arial,sans-serif;font-weight:800;font-size:16px}' +
     '#vip-input.ok{border-color:rgba(46,204,113,.7)!important}#vip-input.bad{border-color:rgba(231,76,60,.8)!important}' +
     '.lk10-vip-hint{font-size:12px;line-height:1.5;color:#8d8d8d;margin:2px 2px 0}' +
     '.lk10-vip-hint b{color:#ddd}.lk10-vip-hint a{color:var(--primary,#ffde00);cursor:pointer;text-decoration:none;font-weight:bold;white-space:nowrap}.lk10-vip-hint a:hover{text-decoration:underline}' +
@@ -77,7 +77,7 @@
     return loginMode()
       ? 'Tu as une <b>clé VIP</b> ? Entre-la ici, elle sera activée dès ta connexion. Sinon laisse vide. ' +
         '<a data-wl="offers">Voir les offres VIP</a>'
-      : 'Sans code, ton compte est en <b>forfait gratuit</b>. Avec une clé VIP, tu l\'actives dès l\'inscription. ' +
+      : 'Ciné LK10 est <b>sur invitation : sans code, pas de compte</b>. Entre ta clé d\'invitation ou ta clé VIP. ' +
         '<a data-wl="ask">Demander une invitation</a> · <a data-wl="offers">Voir les offres VIP</a>';
   }
   function addVipRow() {
@@ -93,9 +93,19 @@
         var a = e.target.closest('[data-wl]'); if (!a) return;
         if (a.dataset.wl === 'ask') openWait(); else window.open('vip.html', '_blank');
       });
-      $('vip-input').addEventListener('input', function () { this.classList.remove('ok', 'bad'); });
+      /* majuscules RÉELLES (on voit ce qui est tapé) ; l'ancien code VIPLK10 reste tel quel ; les clés VIP se mettent en forme VIP-XXXX-XXXX-XXXX */
+      $('vip-input').addEventListener('input', function () {
+        this.classList.remove('ok', 'bad');
+        var u = this.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''), a = u.replace(/-/g, '');
+        if (/^LK10/.test(a) || 'VIPLK10'.indexOf(a) === 0) { this.value = /^LK10/.test(a) ? u : a; return; }
+        if (/^VIP/.test(a)) { var s = a.replace(/^VIP/, '').slice(0, 12), parts = s.match(/.{1,4}/g) || []; this.value = 'VIP-' + parts.join('-'); return; }
+        this.value = u;
+      });
     }
     var h = $('lk10-vip-hint'); if (h) h.innerHTML = hintHtml();
+    var lb = row.querySelector('label'), inp = $('vip-input');
+    if (lb) lb.innerHTML = loginMode() ? 'Code VIP <em>(facultatif)</em>' : 'Clé d\'invitation / clé VIP <em>(obligatoire)</em>';
+    if (inp) inp.placeholder = loginMode() ? 'VIP-XXXX-XXXX-XXXX' : 'LK10-XXXXX-XXXXX ou VIP-XXXX-XXXX-XXXX';
   }
   function vipCode() { var i = $('vip-input'); return i && i.value ? i.value.trim() : ''; }
 
@@ -217,6 +227,16 @@
     if (wasSignup) { var i = $('vip-input'); if (i) { i.value = ''; i.classList.remove('ok', 'bad'); } }
     return r;
   };
+
+  /* ---------- Inscription : sans clé, on le dit tout de suite (le serveur re-vérifie de toute façon) ---------- */
+  var oAuth = window.handleAuth;
+  if (typeof oAuth === 'function') window.handleAuth = function () {
+    if (!loginMode() && !vipCode()) {
+      try { if (window.__lk10Mode !== 'open') { alert('❌ Clé manquante : Ciné LK10 est sur invitation, sans code pas de compte. Entre ta clé d\'invitation ou ta clé VIP.'); window.lk10NeedInvite(); return; } } catch (e) {}
+    }
+    return oAuth.apply(this, arguments);
+  };
+  try { fetch(API_URL + '/api/signup-mode').then(function (r) { return r.json(); }).then(function (d) { if (d && d.mode) window.__lk10Mode = d.mode; }).catch(function () {}); } catch (e) {}
 
   /* ====================== DÉMARRAGE ====================== */
   skipGate();

@@ -216,7 +216,7 @@
   };
   var fdate = function (d) { try { return d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : ''; } catch (e) { return ''; } };
   function wStatus(msg, cls) { var e = $('l10w-st'); if (e) { e.textContent = msg || ''; e.className = 'l10h-st ' + (cls || ''); } }
-  function wOpts() { return { vip: !!($('l10w-vip') || {}).checked, days: parseInt(($('l10w-days') || {}).value, 10), sendEmail: !!($('l10w-mail') || {}).checked }; }
+  function wOpts() { var pr = (($('l10w-prof') || {}).value === '2') ? 2 : 1; return { profiles: pr, vip: pr === 2 || !!($('l10w-vip') || {}).checked, days: parseInt(($('l10w-days') || {}).value, 10), sendEmail: !!($('l10w-mail') || {}).checked }; }
   function wShowCode(code, note) {
     var b = $('l10w-codebox'); if (!b) return;
     b.innerHTML = '<div class="l10w-code"><code>' + esc(code) + '</code><button type="button" class="l10w-btn gr" data-copy="' + esc(code) + '"><i class="fas fa-copy"></i> Copier</button>' +
@@ -228,8 +228,8 @@
     $('l10w-n').textContent = pend.length ? '· ' + pend.length + ' en attente' : '· aucune demande';
     document.querySelectorAll('#lk10-wl-card .l10w-mode button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === W.mode); });
     $('l10w-modehelp').textContent = W.mode === 'invite'
-      ? "Mode actuel : sur invitation. Personne ne peut créer de compte sans un code d'invitation que tu as envoyé (le code Discord ne suffit plus pour s'inscrire, mais les membres existants se connectent normalement)."
-      : "Mode actuel : ouvert. On s'inscrit avec le code Discord, comme avant. Les codes d'invitation marchent aussi.";
+      ? "Mode actuel : sur invitation. Sans clé (invitation LK10-…, clé VIP ou ancien code VIPLK10), pas de compte. Les membres existants se connectent normalement."
+      : "Mode actuel : ouvert. Le code est facultatif : sans code, on crée un compte gratuit.";
     $('l10w-pend').innerHTML = pend.length ? pend.map(function (r) {
       return '<div class="l10w-req" data-id="' + esc(r.id) + '"><div class="h"><b>' + esc(r.username || 'Pseudo non précisé') + '</b><span>' + esc(r.email) + '</span><small>' + fdate(r.createdAt) + '</small></div>' +
         (r.message ? '<div class="m">« ' + esc(r.message) + ' »</div>' : '') +
@@ -242,7 +242,7 @@
     var now = Date.now();
     $('l10w-codes').innerHTML = W.invites.length ? W.invites.map(function (i) {
       var exp = i.expiresAt ? new Date(i.expiresAt).getTime() : 0, state = i.used ? '<span style="color:#2ecc71">Utilisé par ' + esc(i.usedBy) + ' (' + fdate(i.usedAt) + ')</span>' : (exp && exp < now ? '<span style="color:#888">Expiré / annulé</span>' : '<span style="color:var(--primary,#ffde00)">Valable' + (exp ? " jusqu'au " + fdate(exp) : ' sans limite') + '</span>');
-      return '<div class="l10w-row"><b>…' + esc(i.hint) + '</b>' + (i.vip ? '<span class="vip">VIP</span>' : '') + '<span>' + esc(i.label || i.email || '') + '</span><span class="s">' + state + '</span>' +
+      return '<div class="l10w-row"><b>…' + esc(i.hint) + '</b>' + (i.vip ? '<span class="vip">VIP' + (i.profiles === 2 ? ' DUO' : '') + '</span>' : '') + '<span>' + esc(i.label || i.email || '') + '</span><span class="s">' + state + '</span>' +
         (!i.used && !(exp && exp < now) ? '<button type="button" class="l10w-btn gr" data-revoke="' + esc(i.id) + '">Annuler</button>' : '') + '</div>';
     }).join('') : '<div class="l10l-empty">Aucun code créé pour le moment.</div>';
   }
@@ -257,10 +257,10 @@
     var m = document.querySelector('#analytics-overlay .analytics-modal'); if (!m) return;
     var card = document.createElement('div'); card.id = 'lk10-wl-card'; card.className = 'l10x-card fxd-card l10w-card';
     card.innerHTML = '<h3 class="fxd-h"><i class="fas fa-ticket-alt" style="color:var(--primary,#ffde00)"></i> Inscriptions &amp; invitations<span class="l10l-count" id="l10w-n"></span><i class="fas fa-chevron-down fxd-chev"></i></h3>' +
-      '<div class="l10w-mode"><span>Inscriptions :</span><button type="button" data-mode="open">Ouvertes (code Discord)</button><button type="button" data-mode="invite">Sur invitation uniquement</button></div>' +
+      '<div class="l10w-mode"><span>Inscriptions :</span><button type="button" data-mode="open">Ouvertes (code facultatif)</button><button type="button" data-mode="invite">Sur invitation uniquement</button></div>' +
       '<p class="l10h-help" id="l10w-modehelp"></p>' +
       '<div class="l10w-sec">Options des codes</div>' +
-      '<div class="l10w-gen"><label><input type="checkbox" id="l10w-vip"> Compte VIP</label><select id="l10w-days"><option value="7">Valable 7 jours</option><option value="30">Valable 30 jours</option><option value="0">Sans limite</option></select>' +
+      '<div class="l10w-gen"><label><input type="checkbox" id="l10w-vip"> Compte VIP</label><select id="l10w-prof"><option value="1">Solo (1 profil)</option><option value="2">Duo (2 profils)</option></select><select id="l10w-days"><option value="7">Valable 7 jours</option><option value="30">Valable 30 jours</option><option value="0">Sans limite</option></select>' +
       '<label><input type="checkbox" id="l10w-mail" checked> Envoyer par e-mail (si accepté)</label><button type="button" class="l10w-btn" id="l10w-gen"><i class="fas fa-plus"></i> Créer un code libre</button></div>' +
       '<div id="l10w-codebox"></div><div class="l10h-st" id="l10w-st"></div>' +
       '<div class="l10w-sec">Demandes en attente</div><div id="l10w-pend"><div class="l10l-empty">Chargement…</div></div>' +
@@ -277,7 +277,7 @@
       if (rv) { wApi('/api/admin/invites/' + rv.dataset.revoke + '/revoke', 'POST', {}).then(wLoad); return; }
       if (e.target.closest('#l10w-gen')) {
         var o = wOpts(); wStatus('Création…');
-        wApi('/api/admin/invites', 'POST', { count: 1, vip: o.vip, days: o.days, label: 'Code libre' }).then(function (d) {
+        wApi('/api/admin/invites', 'POST', { count: 1, vip: o.vip, profiles: o.profiles, days: o.days, label: 'Code libre' }).then(function (d) {
           if (!d || !d.success) return wStatus('Erreur (le serveur est-il à jour ?)', 'err');
           wShowCode(d.codes[0], o.vip ? 'Code VIP à usage unique.' : 'Code à usage unique.'); wStatus(''); wLoad();
         }); return;
@@ -287,7 +287,7 @@
       var id = row.dataset.id, a = act.dataset.act;
       if (a === 'approve') {
         var o2 = wOpts(); act.disabled = true; wStatus('Création du code…');
-        wApi('/api/admin/waitlist/' + id + '/approve', 'POST', { vip: o2.vip, days: o2.days || 7, sendEmail: o2.sendEmail }).then(function (d) {
+        wApi('/api/admin/waitlist/' + id + '/approve', 'POST', { vip: o2.vip, profiles: o2.profiles, days: o2.days || 7, sendEmail: o2.sendEmail }).then(function (d) {
           if (!d || !d.success) { act.disabled = false; return wStatus((d && d.message) || 'Erreur', 'err'); }
           wShowCode(d.code, d.emailed ? 'E-mail envoyé ✔ — ' : (o2.sendEmail ? "L'e-mail n'a pas pu partir : envoie-lui le code toi-même. " : 'Aucun e-mail envoyé (case décochée). '));
           wStatus('Demande acceptée ✔', 'ok'); wLoad();

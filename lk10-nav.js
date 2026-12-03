@@ -21,6 +21,8 @@
   var LAYERS = [
     { open: function () { return hasCls('wl-modal', 'open'); }, close: function () { $('wl-modal').classList.remove('open'); } },
     { open: function () { return hasCls('vipk-modal', 'open'); }, close: function () { $('vipk-modal').classList.remove('open'); } },
+    { open: function () { return !!$('pf-edit'); }, close: function () { var e = $('pf-edit'); if (e) e.remove(); } },
+    { open: function () { return hasCls('pf-manage', 'open'); }, close: function () { $('pf-manage').classList.remove('open'); } },
     { open: function () { return hasCls('dc-modal', 'open'); }, close: function () { $('dc-modal').classList.remove('open'); } },
     { open: function () { return vis('trailer-overlay'); }, close: function () { call('closeTrailer') || hide('trailer-overlay'); } },
     { open: function () { return vis('notifications-overlay'); }, close: function () { call('closeNotifications') || hide('notifications-overlay'); } },

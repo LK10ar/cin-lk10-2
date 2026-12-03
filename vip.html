@@ -4,72 +4,139 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#070707">
 <title>Ciné LK10 — Devenir VIP</title>
 <style>
-  :root{--bg:#0a0a0c;--panel:#131318;--panel2:#1a1a21;--line:#2a2a33;--text:#ececf1;--muted:#9a9aa8;--gold:#d4af37;--gold2:#ffd75e;--goldd:#8a6d12;--ok:#2ecc71;--err:#ff5b5b}
-  *{box-sizing:border-box}html{scroll-behavior:smooth}
-  body{margin:0;background:radial-gradient(1100px 520px at 50% -140px,rgba(212,175,55,.16),transparent 70%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+  :root{--bg:#070707;--panel:#121212;--panel2:#181818;--line:#2b2b2b;--text:#f1f1f1;--muted:#9b9b9b;--gold:#d4af37;--gold2:#ffde00;--goldd:#8a6d12;--ok:#2ecc71;--err:#ff5b5b;--r:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(255,222,0,.15)}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:radial-gradient(900px 480px at 50% -120px,rgba(255,222,0,.12),transparent 70%),radial-gradient(500px 400px at 90% 90%,rgba(255,222,0,.05),transparent 70%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom));overflow-x:hidden}
+  /* même fond que le site : quadrillage + carreaux qui s'allument sous la souris */
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,222,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,222,0,.035) 1px,transparent 1px);background-size:44px 44px}
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none;width:100%;height:100%}
+  .wrap{position:relative;z-index:1;width:min(1080px,100%);margin:0 auto;padding:0 18px}
   a{color:inherit}
-  .wrap{width:min(1040px,100%);margin:0 auto;padding:0 18px}
-  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;flex-wrap:wrap}
-  .back{color:var(--muted);text-decoration:none;font-size:14px}.back:hover{color:#fff}
-  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--muted)}
-  .pill.vip{border-color:var(--gold);color:var(--gold2);background:rgba(212,175,55,.08)}
-  .hero{text-align:center;padding:30px 0 10px}
-  .crown{font-size:54px;filter:drop-shadow(0 0 18px rgba(212,175,55,.55))}
-  h1{margin:6px 0 10px;font-size:clamp(28px,5vw,46px);letter-spacing:.5px;background:linear-gradient(90deg,#fff2b0,var(--gold),#fff2b0);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{max-width:640px;margin:0 auto;color:var(--muted);font-size:16px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:30px 0}
-  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card:hover{border-color:rgba(212,175,55,.5)}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 14px;flex-wrap:wrap}
+  .back{display:inline-flex;align-items:center;gap:8px;color:#ddd;text-decoration:none;font-size:14px;font-weight:700;border:1px solid var(--line);background:rgba(18,18,18,.8);padding:9px 14px;border-radius:999px;transition:.2s}
+  .back:hover,.back:focus-visible{border-color:var(--gold2);color:#fff}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(18,18,18,.8);border-radius:999px;padding:9px 14px;font-size:13px;color:var(--muted)}
+  .pill.vip{border-color:var(--gold);color:var(--gold2);background:rgba(212,175,55,.1)}
+  .hero{text-align:center;padding:26px 0 8px}
+  .crown{font-size:60px;line-height:1;filter:drop-shadow(0 0 22px rgba(255,222,0,.55));animation:float 3.6s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-7px)}}
+  h1{margin:8px 0 10px;font-size:clamp(30px,6vw,52px);letter-spacing:.3px;font-weight:900;background:linear-gradient(90deg,#fff6bf,var(--gold2),#fff6bf);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:660px;margin:0 auto;color:#b5b5b5;font-size:clamp(15px,2.2vw,17px)}
+  .trust{display:flex;gap:8px 14px;justify-content:center;flex-wrap:wrap;margin:18px 0 0;font-size:12.5px;color:#8f8f8f}
+  .trust span{display:inline-flex;gap:6px;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin:30px 0}
+  .card{background:linear-gradient(180deg,rgba(26,26,26,.92),rgba(16,16,16,.92));border:1px solid var(--line);border-radius:var(--r);padding:20px;transition:.25s}
+  .card:hover{border-color:rgba(255,222,0,.45);transform:translateY(-2px)}
   .card .ic{font-size:28px}.card h3{margin:8px 0 4px;font-size:17px;color:var(--gold2)}.card p{margin:0;color:var(--muted);font-size:14px}
-  h2.sec{font-size:22px;margin:34px 0 14px}
-  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .plan{position:relative;text-align:left;cursor:pointer;background:var(--panel);color:var(--text);border:2px solid var(--line);border-radius:14px;padding:20px;font:inherit;transition:.2s}
-  .plan:hover{border-color:var(--goldd)}.plan[aria-checked="true"]{border-color:var(--gold);background:rgba(212,175,55,.07);box-shadow:0 0 0 3px rgba(212,175,55,.12)}
-  .plan .nm{font-weight:700;font-size:16px}.plan .pr{font-size:34px;font-weight:800;color:var(--gold2);margin:4px 0}.plan .pr small{font-size:14px;color:var(--muted);font-weight:500}
-  .plan .dt{color:var(--muted);font-size:13px}
-  .badge{position:absolute;top:-11px;right:14px;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px}
-  .tabs{display:flex;gap:8px;margin:26px 0 0;flex-wrap:wrap}
-  .tab{flex:1 1 220px;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:14px;font:inherit;font-weight:700;cursor:pointer}
-  .tab[aria-selected="true"]{background:var(--panel2);color:var(--gold2);border-color:var(--gold)}
-  .panel{background:var(--panel2);border:1px solid var(--gold);border-radius:0 0 14px 14px;padding:22px}
+  .card.new{border-color:rgba(255,222,0,.5);background:linear-gradient(180deg,rgba(255,222,0,.09),rgba(16,16,16,.92))}
+  .tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.6px;background:var(--gold2);color:#000;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+  h2.sec{font-size:clamp(20px,3.4vw,25px);margin:38px 0 14px;display:flex;align-items:center;gap:10px}
+  h2.sec b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gold2);color:#000;font-size:15px}
+  /* choix solo / duo */
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .segb{position:relative;text-align:left;cursor:pointer;background:rgba(18,18,18,.92);color:var(--text);border:2px solid var(--line);border-radius:var(--r);padding:16px 18px;font:inherit;transition:.2s}
+  .segb:hover{border-color:var(--goldd)}
+  .segb[aria-checked="true"]{border-color:var(--gold2);background:rgba(255,222,0,.07);box-shadow:0 0 0 3px rgba(255,222,0,.1)}
+  .segb .t{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px}.segb .d{color:var(--muted);font-size:13px;margin-top:2px}
+  .segb .p{margin-top:6px;color:var(--gold2);font-weight:800;font-size:14px}
+  .plans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .plan{position:relative;text-align:left;cursor:pointer;background:rgba(18,18,18,.92);color:var(--text);border:2px solid var(--line);border-radius:var(--r);padding:22px 20px;font:inherit;transition:.2s}
+  .plan:hover{border-color:var(--goldd)}.plan[aria-checked="true"]{border-color:var(--gold2);background:rgba(255,222,0,.07);box-shadow:0 0 0 3px rgba(255,222,0,.1)}
+  .plan .nm{font-weight:800;font-size:16px}.plan .pr{font-size:clamp(30px,5vw,40px);font-weight:900;color:var(--gold2);margin:4px 0;line-height:1.1}.plan .pr small{font-size:14px;color:var(--muted);font-weight:600}
+  .plan .dt{color:var(--muted);font-size:13px}.plan .sv{margin-top:8px;font-size:12.5px;color:var(--ok);font-weight:700}
+  .badge{position:absolute;top:-11px;right:14px;background:var(--gold2);color:#000;font-size:11px;font-weight:900;padding:3px 10px;border-radius:999px}
+  .perks{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:#cfcfcf}
+  .perks li::before{content:"✓";color:var(--ok);font-weight:900;margin-right:6px}
+  /* paiement */
+  .tabs{display:flex;gap:8px;margin:0;flex-wrap:wrap}
+  .tab{flex:1 1 200px;background:rgba(18,18,18,.92);color:var(--muted);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:14px 10px;font:inherit;font-weight:800;cursor:pointer;transition:.2s}
+  .tab:hover{color:#fff}
+  .tab[aria-selected="true"]{background:var(--panel2);color:var(--gold2);border-color:var(--gold2)}
+  .panel{background:linear-gradient(180deg,#171717,#121212);border:1px solid var(--gold2);border-radius:0 0 var(--r) var(--r);padding:clamp(16px,3vw,24px)}
   .panel[hidden]{display:none}
   ol.steps{margin:0 0 18px;padding-left:0;list-style:none;counter-reset:s}
-  ol.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;color:#d6d6de}
-  ol.steps li::before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;background:var(--gold);color:#000;font-weight:800;display:grid;place-items:center;font-size:14px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:13px 20px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;transition:.2s}
-  .btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000}.btn.gold:hover{filter:brightness(1.08)}
-  .btn.ghost{background:#22222b;color:var(--text);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--gold)}
-  .btn:disabled{opacity:.55;cursor:not-allowed}
-  .btn:focus-visible,.plan:focus-visible,.tab:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+  ol.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;color:#dadada}
+  ol.steps li::before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;background:var(--gold2);color:#000;font-weight:900;display:grid;place-items:center;font-size:14px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:13px 20px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;transition:.2s;touch-action:manipulation;min-height:46px}
+  .btn.gold{background:linear-gradient(180deg,#ffe95c,var(--gold2));color:#000}.btn.gold:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn.ghost{background:#202020;color:var(--text);border:1px solid var(--line)}.btn.ghost:hover{border-color:var(--gold2)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  :focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
   .contacts{display:flex;gap:10px;flex-wrap:wrap}
+  .field{margin:0 0 16px}.field label{display:block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#8d8d8d;margin:0 0 6px}
+  .field input{width:100%;background:#0d0d0d;color:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;font-size:15px}
+  .field input:focus{border-color:var(--gold2);outline:none}
   .note{font-size:13px;color:var(--muted);margin-top:14px}
   .warn{border:1px solid rgba(255,91,91,.4);background:rgba(255,91,91,.08);color:#ffb3b3;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:14px}
-  .banner{margin:10px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px}
-  .banner.info{border-color:var(--gold);color:var(--gold2)}.banner.ok{border-color:var(--ok);color:var(--ok)}
+  .banner{margin:10px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(18,18,18,.9);font-size:14px}
+  .banner.info{border-color:var(--gold2);color:var(--gold2)}.banner.ok{border-color:var(--ok);color:var(--ok)}
+  .gifts{margin-top:18px;display:grid;gap:10px}
+  .gift{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;background:#0d0d0d;border:1px dashed var(--gold);border-radius:12px;padding:12px 14px}
+  .gift code{font:800 18px/1.2 system-ui,Arial,sans-serif;letter-spacing:1.5px;color:var(--gold2);word-break:break-all}
+  .gift small{color:var(--muted)}
+  .sep{height:1px;background:var(--line);margin:22px 0}
+  /* comparatif + FAQ */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:rgba(18,18,18,.92)}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+  th,td{padding:12px 14px;text-align:center;border-bottom:1px solid #222}
+  th:first-child,td:first-child{text-align:left;color:#cfcfcf}
+  thead th{color:var(--gold2);font-size:13px;letter-spacing:.5px}
+  tbody tr:last-child td{border-bottom:0}
+  td.y{color:var(--ok);font-weight:900}td.n{color:#666}
+  details.faq{background:rgba(18,18,18,.92);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:0 0 10px}
+  details.faq summary{cursor:pointer;padding:14px 0;font-weight:700;list-style:none}
+  details.faq summary::-webkit-details-marker{display:none}
+  details.faq summary::after{content:"+";float:right;color:var(--gold2);font-weight:900}
+  details.faq[open] summary::after{content:"–"}
+  details.faq p{margin:0 0 14px;color:#b5b5b5;font-size:14px}
   .keyrow{margin:34px 0 10px;text-align:center}
-  .keyrow button{background:none;border:0;color:var(--gold2);text-decoration:underline;font:inherit;font-size:16px;cursor:pointer}
-  .keyrow button:hover{color:#fff}
-  footer{text-align:center;color:#666;font-size:12px;padding:30px 0 40px}
-  /* modale */
-  .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px}.ov.open{display:flex}
-  .modal{position:relative;width:min(440px,100%);background:var(--panel2);border:1px solid var(--gold);border-radius:16px;padding:26px 22px}
+  .keyrow button{background:rgba(18,18,18,.9);border:1px solid var(--gold);color:var(--gold2);font:inherit;font-size:16px;font-weight:800;cursor:pointer;padding:13px 26px;border-radius:999px;transition:.2s}
+  .keyrow button:hover{background:var(--gold2);color:#000}
+  footer{text-align:center;color:#666;font-size:12px;padding:30px 0 20px}
+  /* barre de sélection collante */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,10,10,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--gold);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .dock .in{width:min(1080px,100%);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .dock .who{font-size:13px;color:var(--muted);min-width:0}.dock .who b{display:block;color:#fff;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dock .who b em{font-style:normal;color:var(--gold2)}
+  /* modale clé */
+  .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:16px}.ov.open{display:flex}
+  .modal{position:relative;width:min(460px,100%);background:linear-gradient(180deg,#1b1b1b,#121212);border:1px solid var(--gold2);border-radius:18px;padding:28px 22px}
   .modal h3{margin:0 0 6px;font-size:22px;color:var(--gold2)}.modal p{margin:0 0 14px;color:var(--muted);font-size:14px}
-  .modal .x{position:absolute;top:8px;right:12px;background:none;border:0;color:#888;font-size:28px;cursor:pointer;line-height:1}.modal .x:hover{color:#fff}
-  .modal input{width:100%;background:#0e0e12;color:var(--gold2);border:2px solid var(--line);border-radius:10px;padding:14px;font:700 20px "Courier New",monospace;letter-spacing:2px;text-align:center;text-transform:uppercase}
-  .modal input:focus{border-color:var(--gold);outline:none}
+  .modal .x{position:absolute;top:8px;right:12px;background:none;border:0;color:#888;font-size:30px;cursor:pointer;line-height:1;min-width:44px;min-height:44px}.modal .x:hover{color:#fff}
+  .modal input{width:100%;background:#0b0b0b;color:#fff;border:2px solid var(--line);border-radius:12px;padding:15px;font:800 21px/1.2 system-ui,Arial,sans-serif;letter-spacing:2px;text-align:center;text-transform:none}
+  .modal input::placeholder{color:#555;letter-spacing:1px;font-weight:700}
+  .modal input:focus{border-color:var(--gold2);outline:none}
   .modal .btn{width:100%;margin-top:14px}
   .res{min-height:20px;margin-top:12px;font-size:14px;text-align:center}.res.err{color:var(--err)}.res.ok{color:var(--ok)}
-  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;background:#1d1d25;border:1px solid var(--gold);color:#fff;padding:12px 18px;border-radius:10px;z-index:60;transition:.3s;max-width:90vw;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;background:#1d1d1d;border:1px solid var(--gold2);color:#fff;padding:12px 18px;border-radius:10px;z-index:60;transition:.3s;max-width:90vw;text-align:center;pointer-events:none}
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  /* mobile */
+  @media (max-width:640px){
+    .plans{grid-template-columns:1fr}.seg{grid-template-columns:1fr}
+    .tab{flex-basis:100%;border-radius:12px;border-bottom:1px solid var(--line)}.panel{border-radius:12px;margin-top:8px}
+    .dock .btn{padding:12px 16px}.crown{font-size:48px}
+    .gift{grid-template-columns:1fr}
+  }
+  /* télé : tout en plus grand, focus bien visible à la télécommande */
+  html.tv body{font-size:20px}
+  html.tv .wrap,html.tv .dock .in{width:min(1500px,96%)}
+  html.tv .btn,html.tv .segb,html.tv .plan,html.tv .tab,html.tv .back{font-size:20px}
+  html.tv .btn{min-height:64px;padding:16px 30px}
+  html.tv :focus-visible{outline:5px solid var(--gold2);outline-offset:4px}
+  html.tv .plan:focus-visible,html.tv .segb:focus-visible,html.tv .tab:focus-visible{transform:scale(1.03)}
+  html.tv .card p,html.tv ol.steps li,html.tv .perks,html.tv details.faq p,html.tv table{font-size:19px}
+  html.tv #bg{display:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas>
 <div class="wrap">
   <header class="top">
-    <a class="back" href="index.html">← Retour à Ciné LK10</a>
+    <a class="back" id="back" href="index.html?from=vip">← Retour à Ciné LK10</a>
     <span class="pill" id="status-pill" aria-live="polite">Vérification de ton compte…</span>
   </header>
 
@@ -77,6 +144,7 @@
     <div class="crown" aria-hidden="true">👑</div>
     <h1>Deviens VIP</h1>
     <p class="sub">Soutiens Ciné LK10 et profite d'une expérience sans publicité, avec des avantages réservés aux membres qui font vivre le site.</p>
+    <div class="trust"><span>🔒 Paiement sécurisé</span><span>⚡ Activation immédiate</span><span>🎁 Possibilité d'offrir</span><span>👥 Formule Duo : 2 profils</span></div>
   </section>
 
   <div id="banners"></div>
@@ -84,17 +152,21 @@
   <section class="grid" aria-label="Avantages VIP">
     <article class="card"><div class="ic" aria-hidden="true">🚫</div><h3>Zéro publicité</h3><p>Plus d'écran de pub avant les films, plus de pop-up : tu lances et tu regardes.</p></article>
     <article class="card"><div class="ic" aria-hidden="true">⚡</div><h3>Requêtes prioritaires</h3><p>Quota quotidien de demandes augmenté (3 par jour au lieu de 1).</p></article>
+    <article class="card new"><div class="ic" aria-hidden="true">👥</div><h3>Profils séparés<span class="tag">DUO</span></h3><p>Comme sur Netflix : chaque profil a ses propres favoris, son historique et sa reprise de lecture.</p></article>
     <article class="card"><div class="ic" aria-hidden="true">💎</div><h3>Badge VIP</h3><p>Le diamant VIP s'affiche sur ton profil et sur le site.</p></article>
     <article class="card"><div class="ic" aria-hidden="true">💬</div><h3>Support rapide</h3><p>Tes messages passent en priorité : problème de lien ou de compte réglé plus vite.</p></article>
   </section>
 
-  <h2 class="sec">1. Choisis ta formule</h2>
-  <div class="plans" id="plans" role="radiogroup" aria-label="Formule VIP"></div>
+  <h2 class="sec"><b>1</b> Choisis ta formule</h2>
+  <div class="seg" id="seg" role="radiogroup" aria-label="Nombre de profils"></div>
+  <div class="plans" id="plans" role="radiogroup" aria-label="Durée"></div>
+  <ul class="perks" id="perks"></ul>
 
-  <h2 class="sec">2. Choisis ton moyen de paiement</h2>
+  <h2 class="sec"><b>2</b> Choisis ton moyen de paiement</h2>
   <div class="tabs" role="tablist" aria-label="Moyen de paiement">
     <button class="tab" role="tab" id="tab-gift" aria-controls="panel-gift" aria-selected="true">🎁 Carte cadeau (Paysafecard / Eneba)</button>
-    <button class="tab" role="tab" id="tab-crypto" aria-controls="panel-crypto" aria-selected="false" tabindex="-1">₿ Paiement Crypto / Carte via passerelle</button>
+    <button class="tab" role="tab" id="tab-crypto" aria-controls="panel-crypto" aria-selected="false" tabindex="-1">₿ Crypto / Carte via passerelle</button>
+    <button class="tab" role="tab" id="tab-offer" aria-controls="panel-offer" aria-selected="false" tabindex="-1">💝 Offrir à quelqu'un</button>
   </div>
 
   <div class="panel" id="panel-gift" role="tabpanel" aria-labelledby="tab-gift">
@@ -118,16 +190,57 @@
     <p class="note" id="crypto-note">Tu dois être connecté. Tu peux fermer la page de paiement : l'activation se fait toute seule une fois le paiement confirmé.</p>
   </div>
 
+  <div class="panel" id="panel-offer" role="tabpanel" aria-labelledby="tab-offer" hidden>
+    <p style="margin:0 0 16px;color:#cfcfcf">Offre la formule <b id="offer-plan">Mensuel</b> (<b id="offer-amount">5 €</b>) à un ami ou un proche. Il reçoit une <b>clé VIP à usage unique</b> qu'il active lui-même sur la page VIP.</p>
+    <div class="field"><label for="offer-name">Prénom ou pseudo du destinataire <span style="text-transform:none;letter-spacing:0;font-weight:400">(facultatif)</span></label><input id="offer-name" type="text" maxlength="30" autocomplete="off" placeholder="Ex : Marie"></div>
+    <div class="contacts">
+      <button class="btn gold" id="btn-offer-crypto" type="button">₿ Offrir en crypto (clé générée tout de suite)</button>
+    </div>
+    <p class="note">Après le paiement, ta clé cadeau apparaît ci-dessous (« Mes cadeaux ») : copie-la ou envoie le message prêt à l'emploi.</p>
+    <div class="sep"></div>
+    <p style="margin:0 0 12px;color:#cfcfcf"><b>Tu préfères la carte cadeau ?</b> Contacte-nous comme pour un achat normal en précisant que c'est un cadeau : on t'envoie la clé à offrir.</p>
+    <div class="contacts" id="offer-contacts"></div>
+    <div class="sep"></div>
+    <div class="contacts"><button class="btn ghost" id="btn-gifts" type="button">📦 Voir mes cadeaux</button></div>
+    <div class="gifts" id="gifts"></div>
+  </div>
+
   <div class="keyrow"><button type="button" id="open-key">🔑 Déjà une clé ?</button></div>
+
+  <h2 class="sec">Comparatif</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Gratuit</th><th>VIP Solo</th><th>VIP Duo</th></tr></thead>
+    <tbody>
+      <tr><td>Publicité avant les films</td><td class="n">Oui</td><td class="y">Aucune</td><td class="y">Aucune</td></tr>
+      <tr><td>Demandes par jour</td><td>1</td><td>3</td><td>3</td></tr>
+      <tr><td>Profils (favoris, historique séparés)</td><td>1</td><td>1</td><td class="y">2</td></tr>
+      <tr><td>Badge VIP 💎</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
+      <tr><td>Support prioritaire</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
+      <tr><td>Prix mensuel / annuel</td><td>0 €</td><td id="cmp-solo">5 € / 35 €</td><td id="cmp-duo">8 € / 38 €</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 class="sec">Questions fréquentes</h2>
+  <details class="faq"><summary>C'est quoi la formule Duo ?</summary><p>Elle te donne 2 profils sur ton compte, comme sur Netflix. Chaque profil a ses propres favoris, « à voir plus tard », historique et reprise de lecture : ce que l'un ajoute n'apparaît pas chez l'autre. Tu crées le 2e profil depuis « Gérer les profils ».</p></details>
+  <details class="faq"><summary>Que se passe-t-il quand mon VIP se termine ?</summary><p>Tu repasses en compte gratuit (1 profil). Ton 2e profil n'est pas supprimé : il est simplement verrouillé et revient si tu reprends un Duo.</p></details>
+  <details class="faq"><summary>Je peux prolonger mon VIP ?</summary><p>Oui : une nouvelle clé s'ajoute à la durée restante, rien n'est perdu.</p></details>
+  <details class="faq"><summary>Comment offrir un VIP ?</summary><p>Onglet « Offrir à quelqu'un » : paie en crypto et récupère une clé à usage unique, ou contacte-nous avec une carte cadeau. La personne active la clé depuis « Déjà une clé ? ».</p></details>
+  <details class="faq"><summary>Je n'ai pas reçu ma clé / mon VIP.</summary><p>Écris-nous sur Discord ou par e-mail avec ton pseudo Ciné LK10 : on règle ça rapidement.</p></details>
+
   <footer>Ciné LK10 — le VIP aide à payer l'hébergement et le fonctionnement du site. Merci pour ton soutien ❤️</footer>
 </div>
+
+<div class="dock" id="dock"><div class="in">
+  <div class="who"><span>Ta sélection</span><b id="dock-txt">VIP Mensuel · <em>5 €</em></b></div>
+  <button class="btn gold" id="dock-go" type="button">Continuer ↓</button>
+</div></div>
 
 <div class="ov" id="ov-key" role="dialog" aria-modal="true" aria-labelledby="key-title">
   <div class="modal">
     <button class="x" type="button" id="close-key" aria-label="Fermer">&times;</button>
     <h3 id="key-title">🔑 Activer ma clé VIP</h3>
-    <p>Colle ou saisis la clé reçue. Elle est à usage unique.</p>
-    <input id="key-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="19" placeholder="VIP-XXXX-XXXX-XXXX" aria-label="Clé VIP">
+    <p>Colle ou saisis la clé reçue (VIP-XXXX-XXXX-XXXX). Elle est à usage unique.</p>
+    <input id="key-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="19" placeholder="VIP-XXXX-XXXX-XXXX" aria-label="Clé VIP">
     <button class="btn gold" id="key-go" type="button">Activer mon VIP</button>
     <div class="res" id="key-res" role="status" aria-live="polite"></div>
   </div>
@@ -138,28 +251,46 @@
 (function () {
   'use strict';
 
-  /* ======================= CONFIGURATION (à adapter) ======================= */
+  /* ======================= CONFIGURATION ======================= */
   var CONFIG = {
     API_URL: 'https://backend-cin-lk10.onrender.com',
     TOKEN_KEY: 'monBadgeCineLK10',
-    HOME: 'index.html',
-    DISCORD_URL: 'https://discord.gg/HEjksna8kA',            // lien d'invitation de ton Discord (laisse '' pour masquer le bouton)
-    CONTACT_EMAIL: 'cinelk10@gmail.com',                     // ton email (laisse '' pour masquer)
-    FALLBACK_PLANS: [
-      { id: 'monthly', label: 'Mensuel', days: 30, amount: 5, currency: 'eur' },
-      { id: 'yearly', label: 'Annuel', days: 365, amount: 35, currency: 'eur' }
-    ]
+    HOME: 'index.html?from=vip',                                // ?from=vip : le site saute l'écran de chargement au retour
+    DISCORD_URL: 'https://discord.gg/HEjksna8kA',
+    CONTACT_EMAIL: 'cinelk10@gmail.com',
+    LEGACY: 'VIPLK10'                                           // ancien code des 18 premiers VIP (il reste valable)
   };
+  var PLANS0 = [
+    { id: 'monthly', duo: false, term: 'm', days: 30, amount: 5, currency: 'eur' },
+    { id: 'yearly', duo: false, term: 'y', days: 365, amount: 35, currency: 'eur' },
+    { id: 'monthly_duo', duo: true, term: 'm', days: 30, amount: 8, currency: 'eur' },
+    { id: 'yearly_duo', duo: true, term: 'y', days: 365, amount: 38, currency: 'eur' }
+  ];
 
   var $ = function (id) { return document.getElementById(id); };
-  var state = { plans: CONFIG.FALLBACK_PLANS, plan: 'monthly', cryptoEnabled: true, user: null, token: '' };
+  var de = document.documentElement;
+  var state = { plans: PLANS0, duo: false, term: 'm', cryptoEnabled: true, user: null, token: '' };
   try { state.token = localStorage.getItem(CONFIG.TOKEN_KEY) || ''; } catch (e) {}
 
+  /* ---------- Télé ? ---------- */
+  var isTV = false;
+  try {
+    var q0 = new URLSearchParams(location.search).get('tv'), sv = localStorage.getItem('lk10_tv');
+    isTV = q0 === '1' || (q0 !== '0' && (sv === '1' || (sv === null && /SmartTV|SMART-TV|Tizen|Web0S|WebOS|NetCast|HbbTV|VIDAA|BRAVIA|AFT[A-Z0-9]+|Android ?TV|Google ?TV|CrKey|Roku|Fire ?TV|MiTV|Mi ?Box|\bTV\b/i.test(navigator.userAgent || ''))));
+  } catch (e) {}
+  if (isTV) de.classList.add('tv');
+
+  /* ---------- Outils ---------- */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function money(p) { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: String(p.currency || 'eur').toUpperCase(), maximumFractionDigits: 2 }).format(p.amount); } catch (e) { return p.amount + ' €'; } }
+  function moneyN(n) { return money({ amount: n, currency: 'eur' }); }
   function dateFr(iso) { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
   var toastT = 0;
-  function toast(t) { var n = $('toast'); n.textContent = t; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { n.classList.remove('on'); }, 3500); }
+  function toast(t) { var n = $('toast'); n.textContent = t; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { n.classList.remove('on'); }, 3800); }
+  function copy(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(okMsg || 'Copié ✔'); }, function () { toast('Copie impossible : sélectionne le texte à la main.'); });
+    else { var t = el('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast(okMsg || 'Copié ✔'); } catch (e) { toast('Copie impossible.'); } t.remove(); }
+  }
   function api(path, opts) {
     opts = opts || {};
     var headers = {}; if (state.token) headers.authorization = state.token;
@@ -167,119 +298,232 @@
     return fetch(CONFIG.API_URL + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._http = r.status; return d; }); });
   }
-  function banner(kind, text, replaceKey) {
+  function banner(kind, text, key) {
     var host = $('banners');
-    if (replaceKey) { var old = host.querySelector('[data-k="' + replaceKey + '"]'); if (old) old.remove(); }
-    var b = el('div', 'banner ' + kind, text); if (replaceKey) b.dataset.k = replaceKey; host.appendChild(b); return b;
+    if (key) { var old = host.querySelector('[data-k="' + key + '"]'); if (old) old.remove(); }
+    var b = el('div', 'banner ' + kind, text); if (key) b.dataset.k = key; host.appendChild(b); return b;
   }
+
+  /* ======================= FOND : carreaux qui s'allument sous la souris (comme le site) ======================= */
+  (function bg() {
+    var reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (isTV || reduce) return;
+    var c = $('bg'), x = c.getContext('2d'), R = 30, RAD = 190, SQ = Math.sqrt(3), cw = SQ * R, rh = 1.5 * R;
+    var W = 0, H = 0, cols = 0, rows = 0, cells = {}, mx = -9999, my = -9999, run = false;
+    function size() { var d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); cols = Math.ceil(W / cw) + 2; rows = Math.ceil(H / rh) + 2; }
+    function hex(px, py, s) { x.beginPath(); for (var i = 0; i < 6; i++) { var a = Math.PI / 180 * (60 * i - 30), qx = px + s * Math.cos(a), qy = py + s * Math.sin(a); i ? x.lineTo(qx, qy) : x.moveTo(qx, qy); } x.closePath(); }
+    function frame() {
+      x.clearRect(0, 0, W, H);
+      if (mx > -999) { var g = x.createRadialGradient(mx, my, 0, mx, my, 280); g.addColorStop(0, 'rgba(255,222,0,.06)'); g.addColorStop(1, 'rgba(255,222,0,0)'); x.fillStyle = g; x.fillRect(mx - 280, my - 280, 560, 560); }
+      var n = 0;
+      for (var k in cells) { var s = cells[k]; x.fillStyle = 'rgba(255,222,0,' + (s.a * .14).toFixed(3) + ')'; x.strokeStyle = 'rgba(255,222,0,' + (s.a * .85).toFixed(3) + ')'; x.lineWidth = 1.2; hex(s.x, s.y, R * .9); x.fill(); x.stroke(); s.a *= .93; if (s.a < .02) delete cells[k]; else n++; }
+      if (n || mx > -999) requestAnimationFrame(frame); else { x.clearRect(0, 0, W, H); run = false; }
+    }
+    function move(px, py) {
+      mx = px; my = py;
+      var r0 = Math.max(0, Math.floor((my - RAD) / rh)), r1 = Math.min(rows - 1, Math.ceil((my + RAD) / rh));
+      for (var r = r0; r <= r1; r++) {
+        var c0 = Math.max(0, Math.floor((mx - RAD) / cw) - 1), c1 = Math.min(cols - 1, Math.ceil((mx + RAD) / cw) + 1);
+        for (var cc = c0; cc <= c1; cc++) {
+          var qx = cc * cw + (r % 2 ? cw / 2 : 0), qy = r * rh, dist = Math.hypot(qx - mx, qy - my);
+          if (dist < RAD) { var t = 1 - dist / RAD, a = t * t * (3 - 2 * t), key = r * cols + cc, s = cells[key]; if (!s) cells[key] = { x: qx, y: qy, a: a }; else if (a > s.a) s.a = a; }
+        }
+      }
+      if (!run) { run = true; requestAnimationFrame(frame); }
+    }
+    window.addEventListener('pointermove', function (e) { move(e.clientX, e.clientY); }, { passive: true });
+    window.addEventListener('touchmove', function (e) { var t = e.touches && e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: true });
+    document.addEventListener('mouseleave', function () { mx = my = -9999; });
+    var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
+    size();
+  })();
 
   /* ======================= Statut du compte ======================= */
   function renderStatus(s) {
-    var pill = $('status-pill');
-    state.user = s;
+    var pill = $('status-pill'); state.user = s;
     if (!s) { pill.className = 'pill'; pill.textContent = 'Non connecté'; return; }
     if (s.isVip) {
       pill.className = 'pill vip';
-      pill.textContent = s.lifetime ? '👑 VIP illimité' : '👑 VIP actif jusqu\'au ' + dateFr(s.vipExpiresAt) + ' (' + s.daysLeft + ' j)';
-    } else { pill.className = 'pill'; pill.textContent = 'Compte gratuit'; }
+      var duo = s.profilesMax === 2 ? ' Duo' : '';
+      pill.textContent = s.lifetime ? '👑 VIP' + duo + ' illimité' : '👑 VIP' + duo + ' actif jusqu\'au ' + dateFr(s.vipExpiresAt) + ' (' + s.daysLeft + ' j)';
+    } else { pill.className = 'pill'; pill.textContent = 'Compte gratuit' + (s.username ? ' · ' + s.username : ''); }
   }
   function loadStatus() {
     if (!state.token) {
       renderStatus(null);
       var b = banner('info', 'Connecte-toi à ton compte Ciné LK10 pour activer ou acheter le VIP. ', 'login');
-      var a = el('a', '', 'Se connecter →'); a.href = CONFIG.HOME; a.style.fontWeight = '700'; b.appendChild(a);
+      var a = el('a', '', 'Se connecter →'); a.href = CONFIG.HOME; a.style.fontWeight = '800'; b.appendChild(a);
       return Promise.resolve(null);
     }
     return api('/api/vip/status').then(function (d) {
       if (d.success) { renderStatus(d); return d; }
-      if (d._http === 401 || d._http === 403) {
-        state.token = ''; try { localStorage.removeItem(CONFIG.TOKEN_KEY); } catch (e) {}
-        return loadStatus();
-      }
+      if (d._http === 401 || d._http === 403) { state.token = ''; try { localStorage.removeItem(CONFIG.TOKEN_KEY); } catch (e) {} return loadStatus(); }
       $('status-pill').textContent = 'Statut indisponible'; return null;
     }).catch(function () { $('status-pill').textContent = 'Serveur injoignable'; return null; });
   }
 
   /* ======================= Formules ======================= */
-  function plan() { return state.plans.filter(function (p) { return p.id === state.plan; })[0] || state.plans[0]; }
-  function renderPlans() {
-    var host = $('plans'); host.textContent = '';
-    state.plans.forEach(function (p) {
-      var b = el('button', 'plan'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(p.id === state.plan)); b.dataset.id = p.id;
-      if (p.days >= 365) b.appendChild(el('span', 'badge', 'Le + avantageux'));
-      b.appendChild(el('div', 'nm', p.label));
-      var pr = el('div', 'pr', money(p)); pr.appendChild(el('small', '', ' / ' + (p.days >= 365 ? 'an' : 'mois'))); b.appendChild(pr);
-      var per = p.days >= 365 ? 'soit ' + new Intl.NumberFormat('fr-FR', { style: 'currency', currency: String(p.currency).toUpperCase() }).format(p.amount / 12) + ' / mois · ' : '';
-      b.appendChild(el('div', 'dt', per + p.days + ' jours d\'accès'));
-      b.onclick = function () { state.plan = p.id; renderPlans(); syncPlanTexts(); };
+  function curId() { return (state.duo ? (state.term === 'y' ? 'yearly_duo' : 'monthly_duo') : (state.term === 'y' ? 'yearly' : 'monthly')); }
+  function byId(id) { return state.plans.filter(function (p) { return p.id === id; })[0] || PLANS0.filter(function (p) { return p.id === id; })[0]; }
+  function plan() { return byId(curId()); }
+  function planLabel(p) { return (p.duo ? 'VIP Duo ' : 'VIP ') + (p.term === 'y' ? 'Annuel' : 'Mensuel'); }
+  function cheapest(duo) { var l = state.plans.filter(function (p) { return !!p.duo === duo; }); return l.reduce(function (a, p) { return p.amount < a ? p.amount : a; }, 9999); }
+
+  function renderSeg() {
+    var host = $('seg'); host.textContent = '';
+    [[false, '👤', 'Solo', '1 profil — ton compte comme aujourd\'hui'], [true, '👥', 'Duo', '2 profils séparés, façon Netflix']].forEach(function (o) {
+      var b = el('button', 'segb'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(state.duo === o[0]));
+      var t = el('div', 't', o[1] + ' ' + o[2]); if (o[0]) t.appendChild(el('span', 'tag', 'NOUVEAU'));
+      b.appendChild(t); b.appendChild(el('div', 'd', o[3])); b.appendChild(el('div', 'p', 'À partir de ' + moneyN(cheapest(o[0])) + ' / mois'));
+      b.onclick = function () { state.duo = o[0]; renderAll(); };
       host.appendChild(b);
     });
   }
-  function syncPlanTexts() {
+  function renderPlans() {
+    var host = $('plans'); host.textContent = '';
+    ['m', 'y'].forEach(function (term) {
+      var p = byId((state.duo ? 'monthly_duo' : 'monthly').replace('monthly', term === 'y' ? 'yearly' : 'monthly')); if (!p) return;
+      var m = byId(state.duo ? 'monthly_duo' : 'monthly');
+      var b = el('button', 'plan'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(term === state.term)); b.dataset.id = p.id;
+      if (term === 'y') b.appendChild(el('span', 'badge', 'Le + avantageux'));
+      b.appendChild(el('div', 'nm', (state.duo ? 'Duo · ' : 'Solo · ') + (term === 'y' ? 'Annuel' : 'Mensuel')));
+      var pr = el('div', 'pr', money(p)); pr.appendChild(el('small', '', ' / ' + (term === 'y' ? 'an' : 'mois'))); b.appendChild(pr);
+      var per = term === 'y' ? 'soit ' + moneyN(p.amount / 12) + ' / mois · ' : '';
+      b.appendChild(el('div', 'dt', per + p.days + ' jours d\'accès'));
+      if (term === 'y' && m && m.amount * 12 > p.amount) b.appendChild(el('div', 'sv', 'Tu économises ' + moneyN(m.amount * 12 - p.amount) + ' par rapport au mensuel'));
+      b.onclick = function () { state.term = term; renderAll(); };
+      host.appendChild(b);
+    });
+    var perks = $('perks'); perks.textContent = '';
+    ['Zéro publicité', '3 demandes / jour', 'Badge VIP 💎', 'Support prioritaire'].concat(state.duo ? ['2 profils séparés (favoris, historique, reprise)'] : []).forEach(function (t) { perks.appendChild(el('li', '', t)); });
+  }
+  function renderTexts() {
     var p = plan(); if (!p) return;
-    $('gift-amount').textContent = $('crypto-amount').textContent = money(p);
-    $('gift-plan').textContent = $('crypto-plan').textContent = p.label;
+    $('gift-amount').textContent = $('crypto-amount').textContent = $('offer-amount').textContent = money(p);
+    $('gift-plan').textContent = $('crypto-plan').textContent = $('offer-plan').textContent = planLabel(p).replace('VIP ', '');
+    var d = $('dock-txt'); d.textContent = ''; d.appendChild(document.createTextNode(planLabel(p) + ' · ')); d.appendChild(el('em', '', money(p)));
+    var s1 = byId('monthly'), s2 = byId('yearly'), d1 = byId('monthly_duo'), d2 = byId('yearly_duo');
+    if (s1 && s2) $('cmp-solo').textContent = moneyN(s1.amount) + ' / ' + moneyN(s2.amount);
+    if (d1 && d2) $('cmp-duo').textContent = moneyN(d1.amount) + ' / ' + moneyN(d2.amount);
     renderContacts();
   }
+  function renderAll() { renderSeg(); renderPlans(); renderTexts(); }
 
-  /* ======================= Contacts (carte cadeau) ======================= */
+  /* ======================= Contacts : Discord / E-mail / Copier ======================= */
   function configured(u) { return !!u && u.indexOf('VOTRE') === -1; }
-  function renderContacts() {
-    var host = $('contacts'); host.textContent = ''; var p = plan();
-    var who = state.user && state.user.username ? state.user.username : '(mon pseudo)';
-    var text = 'Bonjour, je veux la formule VIP ' + p.label + ' (' + p.days + ' jours). Mon pseudo : ' + who + '. Carte cadeau : ';
-    function link(label, href, cls, ext) { var a = el('a', 'btn ' + cls, label); a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } host.appendChild(a); }
-    if (configured(CONFIG.DISCORD_URL)) link('Discord', CONFIG.DISCORD_URL, 'ghost', true);
-    if (CONFIG.CONTACT_EMAIL) link('✉️ Email', 'mailto:' + CONFIG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('Demande VIP Ciné LK10 — ' + p.label) + '&body=' + encodeURIComponent(text), 'gold', false);
-    var cp = el('button', 'btn ghost', '📋 Copier mon message'); cp.type = 'button';
-    cp.onclick = function () {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Message copié : ajoute le code de ta carte.'); }, function () { toast('Copie impossible sur ce navigateur.'); });
-      else toast('Copie non supportée sur ce navigateur.');
-    };
-    host.appendChild(cp);
+  function message(gift) {
+    var p = plan(), who = state.user && state.user.username ? state.user.username : '(mon pseudo)';
+    var to = ($('offer-name').value || '').trim();
+    if (gift) return 'Bonjour, je veux OFFRIR la formule ' + planLabel(p) + ' (' + p.days + ' jours)' + (to ? ' à ' + to : '') + '. Mon pseudo : ' + who + '. Carte cadeau : ';
+    return 'Bonjour, je veux la formule ' + planLabel(p) + ' (' + p.days + ' jours). Mon pseudo : ' + who + '. Carte cadeau : ';
   }
+  /* « mailto: » ne fait rien si aucune messagerie n'est installée : on tente la messagerie, puis on bascule sur Gmail dans le navigateur */
+  function openMail(gift) {
+    var p = plan(), subject = (gift ? 'Cadeau VIP Ciné LK10 — ' : 'Demande VIP Ciné LK10 — ') + planLabel(p), body = message(gift);
+    var mailto = 'mailto:' + CONFIG.CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    var gmail = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(CONFIG.CONTACT_EMAIL) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    var left = false, onBlur = function () { left = true; };
+    window.addEventListener('blur', onBlur, { once: true });
+    document.addEventListener('visibilitychange', onBlur, { once: true });
+    window.location.href = mailto;
+    setTimeout(function () {
+      window.removeEventListener('blur', onBlur);
+      if (!left && !document.hidden) { toast('Aucune messagerie détectée : ouverture de Gmail…'); window.open(gmail, '_blank', 'noopener'); }
+    }, 1100);
+  }
+  function buildContacts(host, gift) {
+    host.textContent = '';
+    function btn(label, cls, fn) { var b = el('button', 'btn ' + cls, label); b.type = 'button'; b.onclick = fn; host.appendChild(b); return b; }
+    if (configured(CONFIG.DISCORD_URL)) { var a = el('a', 'btn ghost', 'Discord'); a.href = CONFIG.DISCORD_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; host.appendChild(a); }
+    if (CONFIG.CONTACT_EMAIL) {
+      btn('✉️ Email', 'gold', function () { openMail(gift); });
+      btn('Gmail (navigateur)', 'ghost', function () {
+        var p = plan(); window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(CONFIG.CONTACT_EMAIL) + '&su=' + encodeURIComponent((gift ? 'Cadeau VIP Ciné LK10 — ' : 'Demande VIP Ciné LK10 — ') + planLabel(p)) + '&body=' + encodeURIComponent(message(gift)), '_blank', 'noopener');
+      });
+      btn('📋 Copier l\'adresse', 'ghost', function () { copy(CONFIG.CONTACT_EMAIL, 'Adresse copiée : ' + CONFIG.CONTACT_EMAIL); });
+    }
+    btn('📋 Copier mon message', 'ghost', function () { copy(message(gift), 'Message copié : ajoute le code de ta carte.'); });
+  }
+  function renderContacts() { buildContacts($('contacts'), false); buildContacts($('offer-contacts'), true); }
+  $('offer-name').addEventListener('input', function () { /* le texte du message est recalculé à chaque clic */ });
 
   /* ======================= Onglets ======================= */
+  var TABS = ['gift', 'crypto', 'offer'];
   function selectTab(which) {
-    ['gift', 'crypto'].forEach(function (k) {
-      var on = k === which; var t = $('tab-' + k);
-      t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('panel-' + k).hidden = !on;
-    });
+    TABS.forEach(function (k) { var on = k === which, t = $('tab-' + k); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('panel-' + k).hidden = !on; });
   }
-  $('tab-gift').onclick = function () { selectTab('gift'); };
-  $('tab-crypto').onclick = function () { selectTab('crypto'); };
-  ['tab-gift', 'tab-crypto'].forEach(function (id) {
-    $(id).addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var to = id === 'tab-gift' ? 'crypto' : 'gift'; selectTab(to); $('tab-' + to).focus(); }
+  TABS.forEach(function (k) {
+    $('tab-' + k).onclick = function () { selectTab(k); };
+    $('tab-' + k).addEventListener('keydown', function (e) {
+      var i = TABS.indexOf(k);
+      if (e.key === 'ArrowRight') { var n = TABS[(i + 1) % 3]; selectTab(n); $('tab-' + n).focus(); }
+      if (e.key === 'ArrowLeft') { var m = TABS[(i + 2) % 3]; selectTab(m); $('tab-' + m).focus(); }
     });
   });
+  $('dock-go').onclick = function () { $('panel-' + TABS.filter(function (k) { return !$('panel-' + k).hidden; })[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
-  /* ======================= Paiement crypto ======================= */
-  $('btn-crypto').onclick = function () {
-    var b = $('btn-crypto');
+  /* ======================= Paiement crypto (pour soi ou en cadeau) ======================= */
+  function pay(gift, btn, label) {
     if (!state.token) { toast('Connecte-toi d\'abord.'); return; }
-    if (state.user && state.user.lifetime) { toast('Ton compte a déjà un VIP illimité.'); return; }
-    b.disabled = true; b.textContent = 'Création du paiement…';
-    api('/api/vip/create-crypto-payment', { method: 'POST', body: { plan: state.plan } }).then(function (d) {
+    if (!gift && state.user && state.user.lifetime && !state.duo) { toast('Ton compte a déjà un VIP illimité : tu peux en revanche l\'offrir.'); return; }
+    btn.disabled = true; btn.textContent = 'Création du paiement…';
+    try { localStorage.setItem('lk10_vip_gift_wait', gift ? '1' : '0'); } catch (e) {}
+    api('/api/vip/create-crypto-payment', { method: 'POST', body: { plan: curId(), gift: !!gift } }).then(function (d) {
       if (d.success && d.url && /^https:\/\//i.test(d.url)) { window.location.href = d.url; return; }
-      toast(d.message || 'Erreur lors de la création du paiement.');
-      b.disabled = false; b.textContent = '₿ Payer avec la crypto';
-    }).catch(function () { toast('Serveur injoignable.'); b.disabled = false; b.textContent = '₿ Payer avec la crypto'; });
-  };
+      toast(d.message || 'Erreur lors de la création du paiement.'); btn.disabled = false; btn.textContent = label;
+    }).catch(function () { toast('Serveur injoignable.'); btn.disabled = false; btn.textContent = label; });
+  }
+  $('btn-crypto').onclick = function () { pay(false, $('btn-crypto'), '₿ Payer avec la crypto'); };
+  $('btn-offer-crypto').onclick = function () { pay(true, $('btn-offer-crypto'), '₿ Offrir en crypto (clé générée tout de suite)'); };
+
+  /* ======================= Mes cadeaux ======================= */
+  function giftMessage(g) {
+    var to = ($('offer-name').value || '').trim();
+    return (to ? 'Coucou ' + to + ' ! ' : 'Coucou ! ') + 'Je t\'offre un abonnement ' + (g.profiles === 2 ? 'VIP Duo' : 'VIP') + ' Ciné LK10 (' + g.days + ' jours) 🎁\nTa clé (à usage unique) : ' + g.code + '\nActive-la ici : ' + location.origin + location.pathname.replace(/[^\/]*$/, '') + 'vip.html → « Déjà une clé ? » (il faut un compte Ciné LK10).';
+  }
+  function loadGifts(quiet) {
+    var host = $('gifts');
+    if (!state.token) { if (!quiet) toast('Connecte-toi d\'abord.'); return Promise.resolve([]); }
+    return api('/api/vip/my-gifts').then(function (d) {
+      host.textContent = '';
+      if (!d.success) { if (!quiet) toast(d.message || 'Impossible de charger tes cadeaux.'); return []; }
+      if (!d.gifts.length) { host.appendChild(el('p', 'note', 'Aucun cadeau pour le moment.')); return []; }
+      d.gifts.forEach(function (g) {
+        var row = el('div', 'gift'), left = el('div');
+        var name = (g.profiles === 2 ? 'VIP Duo ' : 'VIP ') + (g.days >= 365 ? 'Annuel' : 'Mensuel');
+        if (g.code) { left.appendChild(el('code', '', g.code)); left.appendChild(el('div', '', '')); }
+        left.appendChild(el('small', '', name + ' · ' + (g.code ? (g.used ? 'déjà activée ✔' : 'à offrir') : (g.status === 'completed' ? '…' : 'paiement en attente de confirmation'))));
+        row.appendChild(left);
+        if (g.code && !g.used) {
+          var r = el('div', 'contacts');
+          var c1 = el('button', 'btn ghost', 'Copier la clé'); c1.type = 'button'; c1.onclick = function () { copy(g.code, 'Clé copiée ✔'); };
+          var c2 = el('button', 'btn gold', 'Copier le message'); c2.type = 'button'; c2.onclick = function () { copy(giftMessage(g), 'Message cadeau copié ✔'); };
+          r.appendChild(c1); r.appendChild(c2); row.appendChild(r);
+        }
+        host.appendChild(row);
+      });
+      return d.gifts;
+    }).catch(function () { if (!quiet) toast('Serveur injoignable.'); return []; });
+  }
+  $('btn-gifts').onclick = function () { loadGifts(false); };
 
   /* Retour de la passerelle (?paid=1) : on attend la confirmation du webhook */
   function afterPayment() {
     var q = new URLSearchParams(location.search), paid = q.get('paid');
     if (paid === null) return;
     history.replaceState(null, '', location.pathname);
+    var isGift = false; try { isGift = localStorage.getItem('lk10_vip_gift_wait') === '1'; } catch (e) {}
     if (paid === '0') { banner('info', 'Paiement annulé. Tu peux réessayer quand tu veux.', 'pay'); return; }
-    var before = state.user && state.user.vipExpiresAt, tries = 0;
+    var tries = 0, before = state.user && state.user.vipExpiresAt;
     var b = banner('info', '⏳ Paiement reçu, en attente de confirmation sur la blockchain… cette page se met à jour toute seule.', 'pay');
+    if (isGift) { selectTab('offer'); }
     (function poll() {
-      loadStatus().then(function (s) {
-        var changed = s && s.isVip && (s.lifetime || s.vipExpiresAt !== before);
-        if (changed) { b.className = 'banner ok'; b.textContent = '✅ Paiement confirmé : ton VIP est actif !'; return; }
-        if (++tries > 60) { b.textContent = 'La confirmation prend plus de temps que prévu. Pas d\'inquiétude : ton VIP s\'activera dès que le paiement sera validé (sinon contacte le support avec ton pseudo).'; return; }
+      var job = isGift
+        ? loadGifts(true).then(function (g) { return g.some(function (x) { return x.code && !x.used; }); })
+        : loadStatus().then(function (s) { return !!(s && s.isVip && (s.lifetime || s.vipExpiresAt !== before)); });
+      job.then(function (done) {
+        if (done) { b.className = 'banner ok'; b.textContent = isGift ? '🎁 Paiement confirmé : ta clé cadeau est prête (voir « Mes cadeaux »).' : '✅ Paiement confirmé : ton VIP est actif !'; if (!isGift && state.user && state.user.profilesMax === 2) b.textContent += ' Va dans « Gérer les profils » sur le site pour créer ton 2e profil.'; return; }
+        if (++tries > 60) { b.textContent = 'La confirmation prend plus de temps que prévu. Pas d\'inquiétude : ça s\'activera dès que le paiement sera validé (sinon contacte le support avec ton pseudo).'; return; }
         setTimeout(poll, 5000);
       });
     })();
@@ -289,57 +533,60 @@
   var lastFocus = null;
   function openKey() { lastFocus = document.activeElement; $('ov-key').classList.add('open'); $('key-res').textContent = ''; $('key-res').className = 'res'; setTimeout(function () { $('key-input').focus(); }, 30); }
   function closeKey() { $('ov-key').classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
-  $('open-key').onclick = openKey;
-  $('close-key').onclick = closeKey;
+  $('open-key').onclick = openKey; $('close-key').onclick = closeKey;
   $('ov-key').addEventListener('click', function (e) { if (e.target === $('ov-key')) closeKey(); });
   document.addEventListener('keydown', function (e) {
-    if (!$('ov-key').classList.contains('open')) return;
-    if (e.key === 'Escape') closeKey();
-    if (e.key === 'Tab') {   // piège de focus
+    var open = $('ov-key').classList.contains('open');
+    if (e.key === 'Escape' || e.key === 'GoBack' || e.keyCode === 4 || e.keyCode === 10009 || e.keyCode === 461) {
+      if (open) { e.preventDefault(); closeKey(); } else if (isTV && e.key !== 'Escape') { location.href = CONFIG.HOME; }
+      return;
+    }
+    if (open && e.key === 'Tab') {
       var f = Array.prototype.slice.call($('ov-key').querySelectorAll('button,input')).filter(function (n) { return !n.disabled; });
       if (!f.length) return; var first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
-  /* mise en forme automatique : VIP-XXXX-XXXX-XXXX */
+  /* Majuscules RÉELLES (pas juste visuelles) : VIP-XXXX-XXXX-XXXX ; l'ancien code VIPLK10 reste tel quel */
   function formatKey(v) {
-    var s = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^VIP/, '').slice(0, 12), parts = s.match(/.{1,4}/g) || [];
-    return parts.length ? 'VIP-' + parts.join('-') : '';
+    var u = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!u) return '';
+    if (CONFIG.LEGACY.indexOf(u) === 0) return u;                 // en train de taper (ou fini) l'ancien code
+    var s = u.replace(/^VIP/, '').slice(0, 12), parts = s.match(/.{1,4}/g) || [];
+    return 'VIP-' + parts.join('-');
   }
-  $('key-input').addEventListener('input', function (e) {
-    var el_ = e.target; el_.value = formatKey(el_.value);
-  });
+  $('key-input').addEventListener('input', function (e) { e.target.value = formatKey(e.target.value); });
   $('key-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('key-go').click(); } });
-
   $('key-go').onclick = function () {
     var res = $('key-res'), btn = $('key-go'), code = $('key-input').value.trim();
     function out(t, kind) { res.textContent = t; res.className = 'res ' + (kind || ''); }
     if (!state.token) return out('Connecte-toi d\'abord à ton compte.', 'err');
-    if (!/^VIP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return out('Format attendu : VIP-XXXX-XXXX-XXXX', 'err');
+    if (!code) return out('Clé manquante : entre ta clé VIP.', 'err');
+    if (code !== CONFIG.LEGACY && !/^VIP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return out('Clé erronée. Format attendu : VIP-XXXX-XXXX-XXXX', 'err');
     btn.disabled = true; out('Vérification…');
     api('/api/vip/redeem', { method: 'POST', body: { code: code } }).then(function (d) {
       btn.disabled = false;
       if (d.success) {
         out(d.message || 'VIP activé !', 'ok'); renderStatus(d); renderContacts(); $('key-input').value = '';
-        toast('👑 VIP activé ! Recharge Ciné LK10 pour retirer les pubs.');
-        setTimeout(closeKey, 1800);
-      } else { out(d.message || 'Clé invalide.', 'err'); }
+        toast(d.profilesMax === 2 ? '👑 VIP Duo activé ! Crée ton 2e profil depuis « Gérer les profils ».' : '👑 VIP activé ! Recharge Ciné LK10 pour retirer les pubs.');
+        setTimeout(closeKey, 2200);
+      } else { out(d.message || 'Clé erronée ou déjà utilisée.', 'err'); }
     }).catch(function () { btn.disabled = false; out('Serveur injoignable, réessaie.', 'err'); });
   };
 
   /* ======================= Démarrage ======================= */
-  renderPlans(); syncPlanTexts();
+  renderAll();
   fetch(CONFIG.API_URL + '/api/vip/plans').then(function (r) { return r.json(); }).then(function (d) {
     if (d && d.success && Array.isArray(d.plans) && d.plans.length) {
-      state.plans = d.plans.map(function (p) { return { id: p.id, label: p.id === 'yearly' ? 'Annuel' : 'Mensuel', days: p.days, amount: p.amount, currency: p.currency }; });
-      if (!state.plans.some(function (p) { return p.id === state.plan; })) state.plan = state.plans[0].id;
+      var map = {}; d.plans.forEach(function (p) { map[p.id] = p; });
+      state.plans = PLANS0.map(function (p) { var s = map[p.id]; return s ? { id: p.id, duo: p.duo, term: p.term, days: s.days, amount: s.amount, currency: s.currency } : p; });
       state.cryptoEnabled = !!d.cryptoEnabled;
-      renderPlans(); syncPlanTexts();
-      if (!state.cryptoEnabled) { $('btn-crypto').disabled = true; $('crypto-note').textContent = 'Le paiement crypto sera bientôt disponible. En attendant, utilise la carte cadeau.'; }
+      renderAll();
+      if (!state.cryptoEnabled) { $('btn-crypto').disabled = true; $('btn-offer-crypto').disabled = true; $('crypto-note').textContent = 'Le paiement crypto sera bientôt disponible. En attendant, utilise la carte cadeau.'; }
     }
   }).catch(function () {});
-  loadStatus().then(function () { renderContacts(); afterPayment(); });
+  loadStatus().then(function (s) { if (s && s.profilesMax === 2) { state.duo = true; renderAll(); } renderContacts(); afterPayment(); });
 })();
 </script>
 </body>

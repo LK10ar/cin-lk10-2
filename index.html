@@ -1398,6 +1398,7 @@
         </style>
     <link rel="stylesheet" href="cine-fx.css">
     <link rel="stylesheet" href="cine-plus.css">
+    <link rel="stylesheet" href="lk10-profiles.css">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#111111">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1503,6 +1504,10 @@ function finishCover() {
 <div id="cover-page" onclick="closeCover()">
         <video id="cover-video" src="asset/press-start.mp4" autoplay muted loop playsinline></video>
     </div>
+<script>/* retour depuis vip.html / changement de profil : on saute l'écran de chargement */
+(function(){try{var q=new URLSearchParams(location.search),skip=q.get('from')==='vip'||sessionStorage.getItem('lk10_skipcover')==='1'||/vip\.html/.test(document.referrer);sessionStorage.removeItem('lk10_skipcover');if(!skip)return;var c=document.getElementById('cover-page');if(!c)return;var v=document.getElementById('cover-video');if(v){try{v.pause();v.removeAttribute('src');v.load();}catch(e){}v.remove();}c.style.transition='none';c.classList.add('is-loading');setTimeout(function(){try{finishCover();}catch(e){c.style.display='none';}},0);if(q.get('from'))history.replaceState(null,'',location.pathname);}catch(e){}})();
+</script>
+<script src="lk10-profiles.js"></script>
 <script src="lk10-cover-tv.js"></script>
     <div id="discord-overlay">
         <div class="discord-modal">
@@ -3233,9 +3238,9 @@ document.getElementById('home-logo').onclick = () => { closeProfilePage(); showH
 
         const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
         set('auth-title', el => el.innerText = isLoginMode ? "Bienvenue" : "Créer un compte");
-        set('auth-desc', el => el.innerText = isLoginMode ? "Entrez vos identifiants pour accéder à votre espace." : "Rejoignez Ciné LK10 gratuitement et profitez de l'expérience ultime.");
+        set('auth-desc', el => el.innerText = isLoginMode ? "Entrez vos identifiants pour accéder à votre espace." : "Ciné LK10 est sur invitation : sans code, pas de compte.");
         set('auth-btn', el => el.innerText = isLoginMode ? "SE CONNECTER" : "CRÉER MON COMPTE");
-        set('auth-switch', el => el.innerHTML = isLoginMode ? "Pas encore de compte ? <b>S'inscrire gratuitement</b>" : "Vous avez déjà un compte ? <b>Se connecter</b>");
+        set('auth-switch', el => el.innerHTML = isLoginMode ? "Pas encore de compte ? <b>S'inscrire avec une clé</b>" : "Vous avez déjà un compte ? <b>Se connecter</b>");
         set('lk10-user-label', el => el.innerText = isLoginMode ? "Pseudo ou e-mail" : "Pseudo");
         set('username-input', el => { el.placeholder = isLoginMode ? "Pseudo ou e-mail..." : "Choisis un pseudo..."; });
         set('email-input', el => { if (isLoginMode) el.removeAttribute('required'); else el.setAttribute('required', 'true'); });

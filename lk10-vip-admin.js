@@ -53,11 +53,13 @@
     var row = el('div', 'vipk-row');
     var dur = el('select'); dur.id = 'vipk-dur';
     [['30', '30 jours (Mensuel)'], ['365', '365 jours (Annuel)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; dur.appendChild(op); });
+    var prof = el('select'); prof.id = 'vipk-prof';
+    [['1', 'Solo (1 profil)'], ['2', 'Duo (2 profils)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; prof.appendChild(op); });
     var src = el('select'); src.id = 'vipk-src';
     [['giftcard', 'Carte cadeau'], ['admin', 'Offert (admin)'], ['crypto', 'Crypto (manuel)']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; src.appendChild(op); });
     var note = el('input'); note.id = 'vipk-note'; note.maxLength = 120; note.placeholder = 'Note (pseudo du membre, n° de commande…)';
     var go = el('button', 'vipk-go', '⚡ Générer la clé'); go.id = 'vipk-go';
-    [dur, src, note, go].forEach(function (n) { row.appendChild(n); }); box.appendChild(row);
+    [dur, prof, src, note, go].forEach(function (n) { row.appendChild(n); }); box.appendChild(row);
 
     var nw = el('div', 'vipk-new'); nw.id = 'vipk-new'; box.appendChild(nw);
 
@@ -84,16 +86,16 @@
     next.onclick = function () { state.page++; load(); };
     go.onclick = function () {
       go.disabled = true; msg('Génération…');
-      api('/api/admin/keys/generate', { method: 'POST', body: { durationDays: Number(dur.value), source: src.value, note: note.value.trim(), count: 1 } }).then(function (d) {
+      api('/api/admin/keys/generate', { method: 'POST', body: { durationDays: Number(dur.value), profiles: Number(prof.value), source: src.value, note: note.value.trim(), count: 1 } }).then(function (d) {
         go.disabled = false;
         if (!d.success) return msg(d.message || 'Erreur (es-tu connecté en admin ?)', true);
         var k = d.keys[0]; nw.textContent = ''; nw.classList.add('on');
-        nw.appendChild(el('div', '', 'Clé de ' + k.durationDays + ' jours — à envoyer au membre :'));
+        nw.appendChild(el('div', '', 'Clé de ' + k.durationDays + ' jours' + (k.profiles === 2 ? ' · DUO (2 profils)' : '') + ' — à envoyer au membre :'));
         nw.appendChild(el('div', 'vipk-code', k.code));
         var r2 = el('div', 'vipk-row'); r2.style.marginTop = '8px';
         var c1 = el('button', 'vipk-mini', 'Copier la clé'), c2 = el('button', 'vipk-mini', 'Copier un message prêt à envoyer');
         c1.onclick = function () { copy(k.code, c1); };
-        c2.onclick = function () { copy('Merci pour ton soutien ! Voici ta clé VIP Ciné LK10 (' + k.durationDays + ' jours) : ' + k.code + '\nActive-la sur la page VIP > « Déjà une clé ? ». Elle est à usage unique.', c2); };
+        c2.onclick = function () { copy('Merci pour ton soutien ! Voici ta clé VIP' + (k.profiles === 2 ? ' Duo' : '') + ' Ciné LK10 (' + k.durationDays + ' jours) : ' + k.code + '\nActive-la sur la page VIP > « Déjà une clé ? ». Elle est à usage unique.', c2); };
         r2.appendChild(c1); r2.appendChild(c2); nw.appendChild(r2); msg(''); note.value = ''; state.page = 1; load();
       }).catch(function () { go.disabled = false; msg('Serveur injoignable.', true); });
     };
@@ -110,7 +112,7 @@
         var it = el('div', 'vipk-item'), left = el('div');
         var top = el('div'); top.appendChild(el('code', '', k.code)); top.appendChild(document.createTextNode(' '));
         top.appendChild(el('span', 'vipk-tag ' + (k.isUsed ? 'u' : 'a'), k.isUsed ? 'Utilisée' : 'Disponible')); left.appendChild(top);
-        left.appendChild(el('small', '', k.durationDays + ' j · ' + k.source + ' · créée ' + fmt(k.createdAt) + (k.note ? ' · ' + k.note : '')));
+        left.appendChild(el('small', '', k.durationDays + ' j · ' + (k.profiles === 2 ? 'DUO · ' : '') + k.source + ' · créée ' + fmt(k.createdAt) + (k.note ? ' · ' + k.note : '')));
         if (k.usedBy) left.appendChild(el('div', '', '→ activée par ' + k.usedBy.username + ' le ' + fmt(k.usedAt)));
         var right = el('div');
         if (!k.isUsed) {
