@@ -74,6 +74,20 @@
       return '<iframe sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" data-lk10ab="1"' + attrs + '>';
     });
   }
+  /* API partagée : panneau « Sources », barre sous la vidéo (lk10-cinema.js) et Paramètres (lk10-settings.js) utilisent le même interrupteur */
+  window.LK10Adblock = {
+    available: function () { return VIP_ADBLOCK && isPrivileged(); },
+    isOn: function () { return adblockOn(); },
+    toggle: function () {
+      try { localStorage.setItem(AB_KEY, adblockOn() ? '0' : '1'); } catch (e) {}
+      try {   // recharge le lecteur seulement s'il est à l'écran
+        var o = document.getElementById('player-overlay');
+        if (typeof window.updatePlayerInterface === 'function' && o && getComputedStyle(o).display !== 'none' && document.querySelector('#video-container iframe')) window.updatePlayerInterface();
+      } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('lk10adblock')); } catch (e) {}
+      return adblockOn();
+    }
+  };
   function patchSanitize() {
     var cur = window.sanitizePlayerIframe;
     if (typeof cur !== 'function' || cur.__lk10ab) return;
@@ -560,8 +574,7 @@
     d.querySelector('.lk10s-body').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ab) {
-        try { localStorage.setItem(AB_KEY, adblockOn() ? '0' : '1'); } catch (er) {}
-        try { if (typeof window.updatePlayerInterface === 'function') window.updatePlayerInterface(); } catch (er) {}   // recharge le lecteur avec / sans protection
+        window.LK10Adblock.toggle();                       // recharge le lecteur avec / sans protection
         setTimeout(srcRender, 150);
         return;
       }
