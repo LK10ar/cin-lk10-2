@@ -506,20 +506,28 @@
   function refreshChips() {
     var a = $('lk10-opt-cine'), n = $('lk10-opt-next');
     if (a) { var o1 = opt(K_CINE); a.classList.toggle('lk10-on', o1); a.classList.toggle('lk10-off', !o1); a.querySelector('span').textContent = 'Plein écran auto : ' + (o1 ? 'OUI' : 'NON'); }
+    var ab = $('lk10-opt-ab');   // bloqueur de pub : visible seulement pour les VIP / admin
+    if (ab) {
+      var A = window.LK10Adblock, av = !!(A && A.available()), on = av && A.isOn();
+      ab.style.display = av ? '' : 'none'; ab.classList.toggle('lk10-on', on); ab.classList.toggle('lk10-off', !on);
+      ab.querySelector('span').textContent = 'Bloqueur de pub : ' + (on ? 'OUI' : 'NON');
+    }
     refreshEps();
     if (n) { var o2 = opt(K_NEXT); n.classList.toggle('lk10-on', o2); n.classList.toggle('lk10-off', !o2); n.querySelector('span').textContent = 'Épisode suivant auto : ' + (o2 ? 'OUI' : 'NON'); }
   }
+  document.addEventListener('lk10adblock', function () { try { refreshChips(); } catch (e) {} });
   function ensureChips() {
     var bar = $('lk10-bar'); if (!bar || $('lk10-opts')) return;
     var box = document.createElement('div'); box.id = 'lk10-opts';
     /* options visibles sur TOUS les appareils ; « Lancer sur la télé » seulement hors télé (et caché tant que la télé n'est pas en ligne) */
-    box.innerHTML = (isTV() ? chip('lk10-eps', 'fa-list-ul', 'Épisodes', 'lk10-primary') : '') + chip('lk10-cine-go', 'fa-expand', 'Cinéma', 'lk10-primary') + (isTV() ? chip('lk10-recal', 'fa-crosshairs', 'Recalibrer', '') : '') + chip('lk10-opt-cine', 'fa-expand-arrows-alt', '') + chip('lk10-opt-next', 'fa-forward', '') +
+    box.innerHTML = (isTV() ? chip('lk10-eps', 'fa-list-ul', 'Épisodes', 'lk10-primary') : '') + chip('lk10-cine-go', 'fa-expand', 'Cinéma', 'lk10-primary') + (isTV() ? chip('lk10-recal', 'fa-crosshairs', 'Recalibrer', '') : '') + chip('lk10-opt-cine', 'fa-expand-arrows-alt', '') + chip('lk10-opt-next', 'fa-forward', '') + chip('lk10-opt-ab', 'fa-shield-alt', '') +
       (isTV() ? '' : chip('lk10-cast', 'fa-tv', 'Lancer sur la télé', 'lk10-primary'));
     var cc = box.querySelector('#lk10-cast'); if (cc) cc.style.display = tvOnline ? '' : 'none';
     bar.appendChild(box);
     var g = $('lk10-cine-go'); if (g) g.onclick = function () { hasPlayer() ? enterCinema() : startPlay(); };
     var a = $('lk10-opt-cine'); if (a) a.onclick = function () { setOpt(K_CINE, !opt(K_CINE)); refreshChips(); };
     var n = $('lk10-opt-next'); if (n) n.onclick = function () { setOpt(K_NEXT, !opt(K_NEXT)); refreshChips(); };
+    var ab = $('lk10-opt-ab'); if (ab) ab.onclick = function () { try { window.LK10Adblock.toggle(); } catch (e) {} refreshChips(); };
     var c = $('lk10-cast'); if (c) c.onclick = castNow;
     var ep = $('lk10-eps'); if (ep) ep.onclick = openEpisodes;
     var rc = $('lk10-recal'); if (rc) rc.onclick = recalibrate;
