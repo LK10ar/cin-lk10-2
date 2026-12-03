@@ -28,13 +28,15 @@
   var EXTRA_SITE_SCRIPTS = [
     // 'https://xxxxx.com/xx/xx/xxxxxxxxxxxxxxxxxxxxxxxx.js',
   ];
-  var VIP_POPUP     = true;   // true = les VIP (pas l'admin) reçoivent 1 popunder par ouverture de film, sans écran de pub | false = aucune pub pour les VIP
+  var VIP_POPUP     = false;  // false = aucune pub pour les VIP (bloqueur actif) | true = les VIP (pas l'admin) reçoivent 1 popunder par ouverture de film, sans écran de pub
   var MIN_WAIT_MS   = 4000;   // temps minimum avant de passer à l'étape suivante après le clic
   var REMEMBER_MIN  = 0;      // 0 = pub à chaque ouverture d'un film ; ex. 30 = pas de pub pendant 30 min
   var LS_KEY        = 'lk10_adgate_passed_at';
   var AUTO_FULLSCREEN = true; // true = le film se lance directement en plein écran | false = c'est au spectateur de le faire
   var SOURCES_BTN   = true;   // true = bouton « Sources » sur la vidéo | false = pas de bouton
   var SOURCES_HIDE_MS = 3500; // le bouton se cache tout seul après ce délai (en millisecondes)
+  var VIP_ADBLOCK   = true;   // true = BLOQUEUR DE PUB pour les VIP/admin : les lecteurs (Vidzy, Uqload...) n'ont plus le droit d'ouvrir de pub ni de rediriger la page
+  var AB_KEY        = 'lk10_adblock';   // le VIP peut le couper dans « Sources » (si un lecteur refuse de démarrer) : '0' = coupé
   var TOTAL         = AD_SCRIPTS.length;
 
   /* ---------------- ÉTAT ---------------- */
@@ -53,6 +55,31 @@
     try { if (typeof isVipUser !== 'undefined' && isVipUser) return true; } catch (e) {}
     try { if (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) return true; } catch (e) {}
     return false;
+  }
+
+  /* ---------------- BLOQUEUR DE PUB (VIP / admin) ----------------
+     Le lecteur est un iframe d'un autre site : on ne peut pas filtrer ses pubs de l'intérieur. Mais on peut lui INTERDIRE d'ouvrir des fenêtres
+     (popups / popunders) et de rediriger la page : c'est l'attribut « sandbox » sans allow-popups ni allow-top-navigation.
+     Le lecteur Premium (Abyss) est laissé tel quel. */
+  function adblockOn() {
+    if (!VIP_ADBLOCK || !isPrivileged()) return false;
+    try { if (localStorage.getItem(AB_KEY) === '0') return false; } catch (e) {}
+    return true;
+  }
+  function sandboxIframe(c) {
+    if (!c || typeof c !== 'string' || c.toLowerCase().indexOf('<iframe') === -1) return c;
+    if (/abyss/i.test(c)) return c;
+    return c.replace(/<iframe\b([^>]*)>/gi, function (m, attrs) {
+      attrs = attrs.replace(/\ssandbox(\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/gi, '');
+      return '<iframe sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" data-lk10ab="1"' + attrs + '>';
+    });
+  }
+  function patchSanitize() {
+    var cur = window.sanitizePlayerIframe;
+    if (typeof cur !== 'function' || cur.__lk10ab) return;
+    var w = function () { var out = cur.apply(this, arguments); return adblockOn() ? sandboxIframe(out) : out; };
+    w.__lk10ab = true;
+    window.sanitizePlayerIframe = w;
   }
 
   function isVipOnly() {
@@ -328,6 +355,7 @@
 
     busy = true;
     els.btn.disabled = true;
+    if (step === TOTAL) { try { if (window.LK10Resume) window.LK10Resume.passed(); } catch (e) {} }   // dernière pub cliquée : si l'appli se recharge pendant la pub, on ne la redemande pas
     var link = AD_DIRECT_LINKS[step - 1];
     if (link) { try { window.open(link, '_blank', 'noopener'); } catch (e) {} }
     // sans lien direct : le script Adsterra (chargé juste avant) déclenche la pub sur CE clic
@@ -385,6 +413,7 @@
 
   function completeGate() {
     gatePassed = true;
+    try { if (window.LK10Resume) window.LK10Resume.passed(); } catch (e) {}
     try { if (REMEMBER_MIN) localStorage.setItem(LS_KEY, String(Date.now())); } catch (e) {}
     hideGate();
     if (pendingContent) {
@@ -474,7 +503,7 @@
   function srcRender() {
     if (!src.el) return;
     var s = G(), list = listSources(), langs = listLangs(), body = src.el.querySelector('.lk10s-body'), h = '';
-    if (list.length < 2 && langs.length < 2) { src.el.classList.add('none'); return; }
+    if (list.length < 2 && langs.length < 2 && !(VIP_ADBLOCK && isPrivileged())) { src.el.classList.add('none'); return; }
     src.el.classList.remove('none');
     if (langs.length > 1) {
       h += '<div class="lk10s-sec">Langue</div><div class="lk10s-langs">';
@@ -488,6 +517,12 @@
         h += '<button type="button" class="lk10s-it' + (on ? ' on' : '') + '" data-srv="' + x.k + '"><i class="fas ' + x.icon + '"></i><span>' + x.label + '</span>' + (on ? '<em>Actif</em>' : '') + '</button>';
       });
       h += '<div class="lk10s-note">Si la vidéo ne se lance pas ou saccade, essaie un autre lecteur.</div>';
+    }
+    if (VIP_ADBLOCK && isPrivileged()) {
+      var on = adblockOn();
+      h += '<div class="lk10s-sec" style="margin-top:14px">Bloqueur de pub (VIP)</div>' +
+        '<button type="button" class="lk10s-it' + (on ? ' on' : '') + '" data-ab="1"><i class="fas fa-shield-alt"></i><span>' + (on ? 'Activé' : 'Désactivé') + '</span><em style="background:' + (on ? '#1f9d55' : '#555') + '">' + (on ? 'ON' : 'OFF') + '</em></button>' +
+        '<div class="lk10s-note">Bloque les pubs et les redirections des lecteurs. Si un lecteur refuse de démarrer, coupe le bloqueur puis change de lecteur.</div>';
     }
     body.innerHTML = h;
   }
@@ -524,6 +559,12 @@
     d.querySelector('.lk10s-scrim').addEventListener('click', srcClose);
     d.querySelector('.lk10s-body').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ab) {
+        try { localStorage.setItem(AB_KEY, adblockOn() ? '0' : '1'); } catch (er) {}
+        try { if (typeof window.updatePlayerInterface === 'function') window.updatePlayerInterface(); } catch (er) {}   // recharge le lecteur avec / sans protection
+        setTimeout(srcRender, 150);
+        return;
+      }
       if (b.dataset.srv && typeof window.changeServer === 'function') {
         window.changeServer(b.dataset.srv);          // même fonction que les boutons PREMIUM / VIDZY / UQLOAD sous la vidéo
       } else if (b.dataset.lang) {
@@ -602,7 +643,8 @@
 
     // Nouvelle ouverture de fiche => nouvelle pub (sauf délai mémorisé)
     window.openP = function () {
-      gatePassed = recentlyPassed();
+      gatePassed = recentlyPassed() || !!window.__lk10ResumeFree;   // __lk10ResumeFree : le site vient d'être rechargé pendant la pub (voir lk10-resume.js)
+      window.__lk10ResumeFree = false;
       vipPopupDone = false;
       pendingContent = null;
       hideGate();
@@ -615,9 +657,10 @@
       window.closeP = function () { exitFs(); hideGate(); pendingContent = null; return origCloseP.apply(this, arguments); };
     }
 
+    patchSanitize();
     wrapSetVideo();
     srcWatch();
-    setInterval(wrapSetVideo, 500); // se remet en place si un autre script l'écrase
+    setInterval(function () { patchSanitize(); wrapSetVideo(); }, 500); // se remet en place si un autre script l'écrase
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook);
