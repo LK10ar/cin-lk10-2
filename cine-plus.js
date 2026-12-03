@@ -350,7 +350,7 @@
     ov.innerHTML = '<div class="lk10-tvbox"><h2>Connexion par code</h2><p>Chargement du code…</p></div>';
     clearInterval(tvPoll);
     api('/api/tv/code', { method: 'POST' }).then(function (r) {
-      if (!r || !r.success) { ov.innerHTML = '<div class="lk10-tvbox"><h2>Oups</h2><p>' + ((r && r.message) || 'Impossible de générer un code pour le moment.') + '</p><button type="button" id="lk10-tv-retry" class="btn-validate-code">Réessayer</button><button type="button" id="lk10-tv-close" class="btn-validate-code lk10-alt">Fermer</button></div>'; $('lk10-tv-retry').onclick = startTvLink; $('lk10-tv-close').onclick = closeTvLink; return; }
+      if (!r || !r.success) { ov.innerHTML = '<div class="lk10-tvbox"><h2>Oups</h2><p>' + String((r && r.message) || 'Impossible de générer un code pour le moment.').replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</p><button type="button" id="lk10-tv-retry" class="btn-validate-code">Réessayer</button><button type="button" id="lk10-tv-close" class="btn-validate-code lk10-alt">Fermer</button></div>'; $('lk10-tv-retry').onclick = startTvLink; $('lk10-tv-close').onclick = closeTvLink; return; }
       ov.innerHTML = '<div class="lk10-tvbox"><h2>Connexion par code</h2>' +
         '<p>Sur ton téléphone ou ta tablette (déjà connecté) :<br><b>Profil › Paramètres › Lier une télé</b>, puis tape ce code</p>' +
         '<div class="lk10-code">' + r.code.split('').join(' ') + '</div>' +
