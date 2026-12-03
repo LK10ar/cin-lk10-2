@@ -450,12 +450,19 @@
     var q = ($('l10d-q').value || '').toLowerCase().trim(), d = VW.data, hit = function (u) { return !q || String(u.username).toLowerCase().indexOf(q) > -1; };
     var w = d.watchers.filter(hit), cl = d.clickers.filter(hit);
     var row = function (u, right) { return '<div class="l10d-row"><img class="l10l-av" style="width:30px;height:30px" src="' + esc(pic(u.pic)) + '" alt=""><b>' + esc(u.username) + '</b><span class="l10d-n">' + right + '</span></div>'; };
-    $('l10d-s').textContent = d.watchers.length + ' membre' + (d.watchers.length > 1 ? 's' : '') + ' l\'ont regardé · ' + (d.total || 0) + ' clic' + ((d.total || 0) > 1 ? 's' : '') + ' sur la fiche' + (d.clickers.length ? ' (' + d.clickers.length + ' membre' + (d.clickers.length > 1 ? 's' : '') + ')' : '');
+    var pl = function (n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); };
+    var wRight = function (u) {
+      if (u.legacy) return pl(u.n, 'lecture') + ' <small style="opacity:.6">(ancien, sans date)</small>';
+      return pl(u.n, 'lecture') + (u.episodes > 1 ? ' · ' + pl(u.episodes, 'épisode') : '') + ' · ' + ago(u.last);
+    };
+    var unn = d.unnamed || 0;
+    $('l10d-s').textContent = d.watchers.length + ' membre' + (d.watchers.length > 1 ? 's' : '') + ' ont lancé la lecture · ' + (d.total || 0) + ' clic' + ((d.total || 0) > 1 ? 's' : '') + ' sur la fiche' + (d.clickers.length ? ' (' + d.clickers.length + ' membre' + (d.clickers.length > 1 ? 's' : '') + ')' : '');
     L.innerHTML =
-      '<div style="margin:2px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px"><i class="fas fa-eye"></i> Ont regardé</div>' +
-      (w.length ? w.map(function (u) { return row(u, u.n + ' vue' + (u.n > 1 ? 's' : '')); }).join('') : '<div class="l10d-empty">Personne pour le moment.</div>') +
+      '<div style="margin:2px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px"><i class="fas fa-play-circle"></i> Ont lancé la lecture</div>' +
+      (w.length ? w.map(function (u) { return row(u, wRight(u)); }).join('') : '<div class="l10d-empty">Personne n\'a lancé la lecture pour le moment.</div>') +
       '<div style="margin:14px 0 8px;color:var(--primary,#ffde00);font-weight:bold;font-size:13px"><i class="fas fa-hand-pointer"></i> Ont cliqué sur la fiche</div>' +
-      (cl.length ? cl.map(function (u) { return row({ username: u.username, pic: '' }, u.n + ' clic' + (u.n > 1 ? 's' : '') + ' · ' + ago(u.last)); }).join('') : '<div class="l10d-empty">Aucun nom enregistré (les clics d\'avant la mise à jour n\'ont pas gardé le nom des membres).</div>') +
+      (cl.length ? cl.map(function (u) { return row({ username: u.username, pic: '' }, pl(u.n, 'clic') + (u.legacy ? ' <small style="opacity:.6">(ancien)</small>' : '') + ' · ' + ago(u.last)); }).join('') : '<div class="l10d-empty">Aucun clic nominatif pour le moment.</div>') +
+      (unn ? '<div class="l10d-empty" style="margin-top:8px">+ ' + pl(unn, 'clic') + ' ancien' + (unn > 1 ? 's' : '') + ' dont le nom n\'a pas été gardé (avant la mise à jour).</div>' : '') +
       '<div style="text-align:center;margin-top:14px"><button type="button" class="l10l-open" style="background:var(--primary,#ffde00);color:#000;border:0;border-radius:999px;padding:9px 18px;font-weight:bold;cursor:pointer;font-family:inherit"><i class="fas fa-external-link-alt"></i> Ouvrir la fiche</button></div>';
     var ob = L.querySelector('.l10l-open'); if (ob) ob.onclick = function () { $('l10d-modal').classList.remove('open'); openTitle(VW.id); };
   }
