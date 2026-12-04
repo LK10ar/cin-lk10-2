@@ -120,3 +120,18 @@ html.lk10-tv .close-corner { width: 56px; height: 56px; font-size: 36px; }
 }
 html.lk10-tv #settings-overlay .settings-modal { width: min(900px, 92vw); font-size: 20px; }
 html.lk10-tv #settings-overlay .settings-modal input { font-size: 20px; }
+
+
+/* ---------- Page de connexion : bouton « connexion par code » + mode télé ---------- */
+#lk10-tv-gate { margin-top: 14px; }
+#lk10-tv-gate button { width: 100%; margin: 0 !important; height: 48px; background: rgba(255, 255, 255, .06) !important; color: #ddd !important; border: 1px solid rgba(255, 255, 255, .14) !important; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; transition: .2s; }
+#lk10-tv-gate button:hover, #lk10-tv-gate button:focus-visible { border-color: var(--primary, #ffde00) !important; color: #fff !important; outline: none; }
+html.lk10-tv #lk10-tv-gate { margin: 0 0 22px; }
+html.lk10-tv #lk10-tv-gate button { height: 64px; font-size: 22px; background: var(--primary, #ffde00) !important; color: #000 !important; border: 0 !important; border-radius: 12px; }
+html.lk10-tv #discord-overlay .discord-modal { width: min(780px, 94vw); }
+html.lk10-tv #discord-overlay .discord-modal h2 { font-size: 34px; }
+html.lk10-tv #discord-overlay .discord-modal #auth-desc { font-size: 20px; }
+html.lk10-tv #discord-overlay input { height: 58px !important; font-size: 22px !important; }
+html.lk10-tv #discord-overlay .btn-validate-code, html.lk10-tv #discord-overlay .btn-join-discord { height: 60px !important; font-size: 20px !important; }
+html.lk10-tv #discord-overlay #auth-switch { font-size: 22px !important; padding: 24px !important; }
+html.lk10-tv #discord-overlay .lk10-auth-logo { height: 64px; }
