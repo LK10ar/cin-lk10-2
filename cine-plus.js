@@ -303,7 +303,7 @@
     document.body.style.zoom = TV && z ? ZOOMS[z] : '';
     if (TV) document.querySelectorAll('video.plat-vid').forEach(function (v) { try { v.pause(); v.removeAttribute('autoplay'); v.preload = 'none'; } catch (e) {} });
     var b = $('lk10-tv-btn'); if (b) { b.classList.toggle('on', TV); b.title = TV ? 'Mode télé activé (touche pour changer la taille / désactiver)' : 'Activer le mode télé'; }
-    var gate = $('lk10-tv-gate'); if (gate) gate.style.display = TV ? 'block' : 'none';
+    syncTvGate();
   }
   function cycleTv() {
     var z = parseInt(LS.getItem('lk10_tv_z') || '0', 10) || 0;
@@ -311,6 +311,17 @@
     if (z < 2) { LS.setItem('lk10_tv_z', String(z + 1)); applyTv(); return toast('Mode télé : taille ' + (z + 2) + '/3'); }
     TV = false; LS.setItem('lk10_tv', '0'); LS.setItem('lk10_tv_z', '0'); applyTv(); toast('Mode télé désactivé.');
   }
+  /* Bouton « connexion par code » sur la page de connexion : visible pour TOUT LE MONDE (la détection télé n'est pas toujours fiable),
+     en haut et en grand en mode télé, discret sous le formulaire sinon ; caché seulement pendant la création de compte. */
+  function syncTvGate() {
+    var gate = $('lk10-tv-gate'), dm = document.querySelector('#discord-overlay .discord-modal'); if (!gate || !dm) return;
+    var reg = false; try { reg = typeof isLoginMode !== 'undefined' && !isLoginMode; } catch (e) {}
+    gate.style.display = reg ? 'none' : 'block';
+    var ref = TV ? $('auth-form') : $('auth-switch');
+    if (ref && ref.parentNode === dm && gate.nextElementSibling !== ref) dm.insertBefore(gate, ref);
+    var sw = $('auth-switch'); if (sw && !sw.hasAttribute('tabindex')) sw.setAttribute('tabindex', '0');   // atteignable à la télécommande
+  }
+  setInterval(syncTvGate, 800);
   function injectTvButton() {
     if ($('lk10-tv-btn')) return;
     var hr = document.querySelector('header .header-right') || document.querySelector('header');
@@ -322,8 +333,8 @@
     var dm = document.querySelector('#discord-overlay .discord-modal');
     if (dm && !$('lk10-tv-gate')) {
       var g = document.createElement('div'); g.id = 'lk10-tv-gate'; g.style.display = 'none';
-      g.innerHTML = '<button type="button" class="btn-validate-code" id="lk10-tv-go" style="width:100%;margin-top:12px"><i class="fas fa-tv"></i> Je suis sur une télé : me connecter avec mon téléphone</button>';
-      dm.appendChild(g); g.querySelector('button').onclick = startTvLink;
+      g.innerHTML = '<button type="button" class="btn-validate-code" id="lk10-tv-go" style="width:100%;margin-top:12px"><i class="fas fa-tv"></i> Je suis sur une télé : me connecter avec un code</button>';
+      dm.appendChild(g); g.querySelector('button').onclick = startTvLink; syncTvGate();
     }
     // Côté téléphone / tablette : saisir le code affiché par la télé
     var sm = document.querySelector('#settings-overlay .settings-modal'), h2 = sm && sm.querySelector('h2');
