@@ -126,11 +126,16 @@
       document.head.appendChild(sc);
     });
   }
-  (function waitAuth(n) {
-    if (!SITE_ADS) return;
-    if (authReady() || n > 20) return setTimeout(startSiteAds, 300);
-    setTimeout(function () { waitAuth(n + 1); }, 500);
-  })(0);
+  /* PAS DE PUB SUR LA PAGE DE CONNEXION (VIP comme non-VIP) : une pub qui s'ouvre pendant la connexion fait planter l'appli installée / la télé.
+     Les pubs ne démarrent qu'une fois le membre connecté ET son compte chargé (on sait alors s'il est VIP). */
+  function loggedIn() {
+    try { return !!localStorage.getItem('monBadgeCineLK10') && typeof currentUser !== 'undefined' && !!currentUser; } catch (e) { return false; }
+  }
+  (function waitAuth() {
+    if (!SITE_ADS || siteAdsDone) return;
+    if (loggedIn()) return setTimeout(startSiteAds, 300);
+    setTimeout(waitAuth, 700);
+  })();
 
   function recentlyPassed() {
     if (!REMEMBER_MIN) return false;
