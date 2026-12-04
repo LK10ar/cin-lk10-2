@@ -522,7 +522,7 @@
     /* options visibles sur TOUS les appareils ; « Lancer sur la télé » seulement hors télé (et caché tant que la télé n'est pas en ligne) */
     box.innerHTML = (isTV() ? chip('lk10-eps', 'fa-list-ul', 'Épisodes', 'lk10-primary') : '') + chip('lk10-cine-go', 'fa-expand', 'Cinéma', 'lk10-primary') + (isTV() ? chip('lk10-recal', 'fa-crosshairs', 'Recalibrer', '') : '') + chip('lk10-opt-cine', 'fa-expand-arrows-alt', '') + chip('lk10-opt-next', 'fa-forward', '') + chip('lk10-opt-ab', 'fa-shield-alt', '') +
       (isTV() ? '' : chip('lk10-cast', 'fa-tv', 'Lancer sur la télé', 'lk10-primary'));
-    var cc = box.querySelector('#lk10-cast'); if (cc) cc.style.display = tvOnline ? '' : 'none';
+    var cc = box.querySelector('#lk10-cast'); if (cc) { cc.style.display = ''; cc.classList.toggle('lk10-paused', !tvOnline); cc.title = tvOnline ? 'Lancer ce titre sur ta télé' : 'Aucune télé en ligne pour le moment'; }
     bar.appendChild(box);
     var g = $('lk10-cine-go'); if (g) g.onclick = function () { hasPlayer() ? enterCinema() : startPlay(); };
     var a = $('lk10-opt-cine'); if (a) a.onclick = function () { setOpt(K_CINE, !opt(K_CINE)); refreshChips(); };
@@ -590,7 +590,7 @@
     if (Date.now() - lastCheck < 3000) return; lastCheck = Date.now();
     api('/api/tv/status').then(function (d) {
       tvOnline = !!(d && d.online);
-      var c = $('lk10-cast'); if (c) c.style.display = tvOnline ? '' : 'none';
+      var c = $('lk10-cast'); if (c) { c.style.display = ''; c.classList.toggle('lk10-paused', !tvOnline); c.title = tvOnline ? 'Lancer ce titre sur ta télé' : 'Aucune télé en ligne pour le moment'; }
     }).catch(function () {});
   }
   setInterval(checkTv, 10000);
@@ -600,7 +600,7 @@
     if (!m) return;
     api('/api/tv/cast', { method: 'POST', body: JSON.stringify({ id: m.id, ep: m.type === 'serie' ? ep : 0, lang: lang, server: (function () { try { return currentServer; } catch (e) { return ''; } })() }) }).then(function (d) {
       if (d && d.success) toast('Envoyé sur la télé : ' + m.title);
-      else { toast((d && d.message) || 'Impossible de joindre la télé.'); checkTv(); }
+      else { toast(d && d.message ? d.message + ' Ouvre le site sur ta télé (« me connecter avec un code »), puis lie-la dans Paramètres › Télé.' : 'Impossible de joindre la télé.'); checkTv(); }
     }).catch(function () { toast('Erreur de connexion.'); });
   }
 
